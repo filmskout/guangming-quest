@@ -1195,6 +1195,17 @@ function renderForgeCards(cards){
       </div>`).join('');
 }
 
+function forgeProofHTML(e){
+  let h=`<b style="color:#5dffa8">◉ 0G 可验证推理存证 ×2(多模型协作)</b><br>`+
+    `① 卡牌生成 · model: ${e.model}<br>&nbsp;&nbsp;proofRef: ${e.proofRef||'—'} · tee_verified: ${e.teeVerified}`;
+  if(e.review&&e.review.proofRef){
+    h+=`<br>② 数值平衡审核 · model: ${e.review.model}(0G 自研)<br>&nbsp;&nbsp;proofRef: ${e.review.proofRef} · tee_verified: ${e.review.teeVerified}`+
+       (e.review.verdict?`<br>&nbsp;&nbsp;审核结论:${e.review.verdict}`:'');
+  }
+  h+=`<br>endpoint: router-api.0g.ai/v1/chat/completions · verify_tee:true`;
+  return h;
+}
+
 let FORGE_POLL=null;
 function pollForgeArt(setId){
   clearInterval(FORGE_POLL);
@@ -1233,7 +1244,7 @@ async function runForge(){
     pollForgeArt(data.setId);
     const pf=document.getElementById('forge-proof');
     pf.style.display='block';
-    pf.innerHTML=`<b style="color:#5dffa8">◉ 0G 可验证推理存证</b><br>model: ${data.model}<br>proofRef (ZG-Res-Key): ${data.proofRef||'—'}<br>tee_verified: ${data.teeVerified}<br>endpoint: router-api.0g.ai/v1/chat/completions · verify_tee:true`;
+    pf.innerHTML=forgeProofHTML(data);
   }catch(e){ st.textContent='❌ 锻造失败：'+e.message+'（可重试）'; }
   finally{ btn.disabled=false; }
 }

@@ -15,6 +15,7 @@ fs.mkdirSync(ART_DIR, { recursive: true });
 const app = express();
 const PORT = process.env.PORT ?? 8702;
 const FORGE_MODEL = process.env.FORGE_MODEL ?? "glm-5.2";
+const REVIEW_MODEL = process.env.REVIEW_MODEL ?? "0gm-1.0-35b-a3b"; // 0G's own model — balance审核 (multi-model collaboration)
 
 app.use(express.static(path.join(__dirname, "..", "public")));
 app.use("/forged", express.static(ART_DIR));
@@ -57,9 +58,31 @@ app.post("/api/forge", async (req, res) => {
 
     if (cards.length < 2) throw new Error("model returned unusable card JSON");
 
+    // second 0G inference: 0GM (0G's own model) reviews balance — independent proofRef
+    let review = null;
+    try {
+      const rv = await callJSON(REVIEW_MODEL, [
+        { role: "system", content: '你是卡牌游戏数值平衡审核员。给定一组新卡(四维数值0-99,总和应在220-280,稀有度SSR>SR>R应大致对应总值高低),审核并微调数值。只回复 JSON:{"cards":[{"id":"...","keji":n,"renqi":n,"shengtai":n,"diyun":n}],"verdict":"<中文审核结论,不超过30字>"}。id 必须原样保留。' },
+        { role: "user", content: JSON.stringify({ cards: cards.map(({ id, name, rar, keji, renqi, shengtai, diyun }) => ({ id, name, rar, keji, renqi, shengtai, diyun })) }) },
+      ], { temperature: 0.2, maxTokens: 1500 });
+      if (Array.isArray(rv.json?.cards)) {
+        for (const adj of rv.json.cards) {
+          const card = cards.find((c) => c.id === adj.id);
+          if (card) {
+            for (const k of ["keji", "renqi", "shengtai", "diyun"]) {
+              if (Number.isFinite(Number(adj[k]))) card[k] = clamp(adj[k]);
+            }
+          }
+        }
+      }
+      review = { model: rv.model, proofRef: rv.proofRef, teeVerified: rv.teeVerified, verdict: String(rv.json?.verdict ?? "").slice(0, 60) };
+    } catch (err) {
+      review = { model: REVIEW_MODEL, error: String(err?.message ?? err).slice(0, 120) };
+    }
+
     const entry = {
       setId: Date.now().toString(36),
-      theme, cards,
+      theme, cards, review,
       proofRef: r.proofRef, teeVerified: r.teeVerified, model: r.model,
       ts: Date.now(),
     };

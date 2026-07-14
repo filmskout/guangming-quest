@@ -14,7 +14,11 @@ A playable holographic trading-card game (21 landmark cards, PvE + share cards),
 
 ## 0G Private Computer 模型接入方式 (Track hard requirement)
 
-All generation goes through `server/zg.js` calling the **official 0G Compute Router API**:
+Every forge is **two independent 0G inferences (multi-model collaboration)**:
+1. Card content generation — `glm-5.2` (`verify_tee: true`) → proofRef ①
+2. Stat-balance review — **`0gm-1.0-35b-a3b` (0G's own model)** audits and adjusts the four stats → proofRef ②
+
+Both proofs (model / proofRef / tee_verified) are displayed side by side in the forge UI. All calls go through `server/zg.js` calling the **official 0G Compute Router API**:
 
 - Endpoint: `POST https://router-api.0g.ai/v1/chat/completions` (OpenAI-compatible)
 - Auth: `Authorization: Bearer $ZG_API_KEY` (key from pc.0g.ai dashboard, wallet-funded)
