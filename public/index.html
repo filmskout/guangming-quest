@@ -415,8 +415,8 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opa
 <div class="overlay" id="forge-overlay">
   <div class="modal">
     <div class="modal-title">🔮 AI 卡牌工坊</div>
-    <div class="modal-sub">输入主题，0G 可验证推理即刻锻造 4 张新地标卡 — 每次生成自带链上 TEE 存证</div>
-    <input id="forge-theme" placeholder="例如：深圳夜景 / 光明美食 / 未来科学城" maxlength="50"
+    <div class="modal-sub">输入主题,0G 可验证推理即刻锻造 4 张覆盖全深圳的新地标卡,并自动生成同风格卡面配图 — 每次生成自带链上 TEE 存证</div>
+    <input id="forge-theme" placeholder="例如:深圳夜市美食 / 南山科技园 / 大鹏海岸" maxlength="50"
       style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(140,160,255,.35);background:rgba(10,12,40,.75);color:#eef0ff;font-size:15px;margin-bottom:12px">
     <button class="btn btn-holo btn-block" id="forge-btn" onclick="runForge()">⚒️ 开始锻造</button>
     <div id="forge-status" style="margin:10px 0;font-size:13px;color:#9db4ff;min-height:18px"></div>
@@ -516,7 +516,8 @@ const CARDS = [
   { id:'guangming-pigeon',    name:'光明乳鸽',         cat:'人文', rar:'SR',  keji:25, renqi:96, shengtai:60, diyun:92, intro:'皮脆肉嫩的招牌美食，源自光明农场的侨乡饮食记忆。' },
   { id:'milk-factory',        name:'光明乳业牧场',     cat:'人文', rar:'R',   keji:60, renqi:80, shengtai:75, diyun:85, intro:'几代深圳人鲜奶记忆的源头，1958年农场建立至今。' },
 ];
-const ASSET=id=>`assets/cards/${id}.webp`;
+const FORGED_ART={};
+const ASSET=id=>FORGED_ART[id]||`assets/cards/${id}.webp`;
 const STATS=[
   {key:'keji',     label:'科技力', icon:'⚡', cls:'s-keji'},
   {key:'renqi',    label:'人气',   icon:'🔥', cls:'s-renqi'},
@@ -1168,6 +1169,50 @@ renderRoster();
 refreshDexHome();
 // ── 0G AI FORGE (GuangmingQuest) ────────────────────────────────────
 let LAST_FORGE=null;
+async function loadForgedLibrary(){
+  try{
+    const r=await fetch('api/forge-log'); if(!r.ok) return;
+    for(const entry of await r.json()){
+      for(const c of entry.cards){
+        if(c.art) FORGED_ART[c.id]=c.art;
+        if(!CARDS.some(x=>x.id===c.id)) CARDS.push(c);
+      }
+    }
+  }catch(e){ console.warn('forged library load failed', e); }
+}
+loadForgedLibrary();
+
+function renderForgeCards(cards){
+  return cards.map(c=>`
+      <div style="display:flex;gap:10px;align-items:center;background:rgba(20,24,60,.7);border:1px solid rgba(120,140,255,.25);border-radius:12px;padding:10px 12px;margin-bottom:8px">
+        ${c.art?`<img src="${c.art}" style="width:76px;height:50px;object-fit:cover;border-radius:8px;border:1px solid rgba(120,140,255,.35)">`
+               :`<span style="font-size:22px">${c.artStatus&&c.artStatus.startsWith('error')?'🖼️':'⏳'}</span>`}
+        <div style="flex:1;text-align:left">
+          <b>${c.name}</b> <span style="font-size:11px;color:#ffd76b">${c.rar}</span> <span style="font-size:11px;color:#8fa0d0">${c.cat}</span><br>
+          <span style="font-size:12px;color:#aab6e8">⚡${c.keji} 🔥${c.renqi} 🌿${c.shengtai} 🏛️${c.diyun} · ${c.intro}</span>
+          ${c.art?'':`<br><span style="font-size:11px;color:#6f7fb5">${c.artStatus&&c.artStatus.startsWith('error')?'配图生成失败(卡牌仍可用)':'风格化配图生成中…'}</span>`}
+        </div>
+      </div>`).join('');
+}
+
+let FORGE_POLL=null;
+function pollForgeArt(setId){
+  clearInterval(FORGE_POLL);
+  FORGE_POLL=setInterval(async()=>{
+    try{
+      const r=await fetch('api/forge/'+setId); if(!r.ok) return;
+      const e=await r.json();
+      e.cards.forEach(c=>{ if(c.art) FORGED_ART[c.id]=c.art;
+        const live=CARDS.find(x=>x.id===c.id); if(live){ live.art=c.art; live.artStatus=c.artStatus; } });
+      document.getElementById('forge-result').innerHTML=renderForgeCards(e.cards);
+      if(e.cards.every(c=>c.art||String(c.artStatus||'').startsWith('error'))){
+        clearInterval(FORGE_POLL);
+        document.getElementById('forge-status').textContent='✅ 锻造完成!新卡已带专属配图入库,开始比拼即可抽到。';
+      }
+    }catch(err){/* keep polling */}
+  }, 4000);
+}
+
 function openForge(){ document.getElementById('forge-overlay').classList.add('active'); }
 function closeForge(){ document.getElementById('forge-overlay').classList.remove('active'); }
 async function runForge(){
@@ -1183,15 +1228,9 @@ async function runForge(){
     LAST_FORGE=data;
     // inject into live deck — new cards playable immediately
     data.cards.forEach(c=>{ if(!CARDS.some(x=>x.id===c.id)) CARDS.push(c); });
-    st.textContent='✅ 锻造完成！新卡已加入牌库，开始比拼即可抽到。';
-    document.getElementById('forge-result').innerHTML=data.cards.map(c=>`
-      <div style="display:flex;gap:10px;align-items:center;background:rgba(20,24,60,.7);border:1px solid rgba(120,140,255,.25);border-radius:12px;padding:10px 12px;margin-bottom:8px">
-        <span style="font-size:22px">🃏</span>
-        <div style="flex:1;text-align:left">
-          <b>${c.name}</b> <span style="font-size:11px;color:#ffd76b">${c.rar}</span> <span style="font-size:11px;color:#8fa0d0">${c.cat}</span><br>
-          <span style="font-size:12px;color:#aab6e8">⚡${c.keji} 🔥${c.renqi} 🌿${c.shengtai} 🏛️${c.diyun} · ${c.intro}</span>
-        </div>
-      </div>`).join('');
+    st.textContent='✅ 卡面锻造完成!风格化配图生成中(约1分钟),新卡已入库可玩。';
+    document.getElementById('forge-result').innerHTML=renderForgeCards(data.cards);
+    pollForgeArt(data.setId);
     const pf=document.getElementById('forge-proof');
     pf.style.display='block';
     pf.innerHTML=`<b style="color:#5dffa8">◉ 0G 可验证推理存证</b><br>model: ${data.model}<br>proofRef (ZG-Res-Key): ${data.proofRef||'—'}<br>tee_verified: ${data.teeVerified}<br>endpoint: router-api.0g.ai/v1/chat/completions · verify_tee:true`;

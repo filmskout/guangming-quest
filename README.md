@@ -2,13 +2,13 @@
 
 > AI³ Growth Hackathon 2026 · Track: **Build with 0G Private Computer**
 >
-> 光明地标比拼卡 × AI 工坊:输入任意主题,0G 可验证推理即刻锻造 4 张全新地标卡并直接入局可玩 — 每次生成自带 TEE 存证。
+> 光明地标比拼卡 × AI 工坊:输入任意主题,0G 可验证推理即刻锻造 4 张覆盖全深圳的新地标卡,自动生成与原版同风格的专属卡面配图并持久入库,直接入局可玩 — 每次生成自带 TEE 存证。
 
 **Live demo**: https://games.bigapple.store:8443/guangming-quest/
 
 ## What it is
 
-A playable holographic trading-card game about Shenzhen's Guangming district (21 landmark cards, PvE + share cards), extended with an **AI Card Forge**: type any theme (e.g. "深圳夜景"), and a 0G model generates 4 balanced new cards (name / rarity / 4 stats / intro) as JSON. They are injected into the live deck immediately — you can draw and play them in the very next battle. The forge result panel shows the **0G proofRef + tee_verified** for that generation: verifiable AI-generated game content.
+A playable holographic trading-card game (21 landmark cards, PvE + share cards), extended with an **AI Card Forge**: type any theme (e.g. "深圳夜市美食"), and a 0G model generates 4 balanced new cards (name / rarity / 4 stats / intro) covering **all of Shenzhen** as JSON. Each card then gets its own **style-locked illustration** (image pipeline, matched to the original card-art system) and is **persisted into the library** — forged cards survive restarts, load for every player, and can be drawn in the very next battle. The forge result panel shows the **0G proofRef + tee_verified** for the generation: verifiable AI-generated game content.
 
 **Why it matters (Web3 × GameFi)**: user-generated + AI-generated game content needs provenance. When card stats affect competitive outcomes (and eventually on-chain rewards), players must be able to verify that content came from the stated model under stated rules — not quietly hand-tuned. 0G's verifiable inference makes generated game content auditable.
 
@@ -35,7 +35,9 @@ npm start                     # http://localhost:8702
 
 ```
 public/           # the card game (vanilla JS single page, <10MB first load) + forge modal
-server/index.js   # Express: POST /api/forge (theme → 4 cards + proofRef), GET /api/forge-log
+server/index.js   # Express: POST /api/forge (theme → 4 cards + proofRef → async card art → persist), GET /api/forge-log
+server/art.js     # style-locked card illustrations (apilio gpt-image-2; core game content generation stays on 0G)
+data/forged/      # generated card art + forge-log.json (persistent library)
 server/zg.js      # shared 0G client: call()/callJSON() → {output, json, proofRef, teeVerified}
 ```
 

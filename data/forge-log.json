@@ -1,0 +1,68 @@
+[
+  {
+    "setId": "mrl0lqxw",
+    "theme": "深圳夜市美食",
+    "cards": [
+      {
+        "id": "forge-mrl0lqxw-0-yantian-seafood-night-ma",
+        "name": "盐田海鲜夜市",
+        "cat": "文旅",
+        "rar": "SR",
+        "keji": 15,
+        "renqi": 92,
+        "shengtai": 75,
+        "diyun": 65,
+        "intro": "霓虹闪烁下品尝生猛海鲜，感受海风与烟火气的完美交融。",
+        "forged": true,
+        "art": "forged/forge-mrl0lqxw-0-yantian-seafood-night-ma.png",
+        "artStatus": "done"
+      },
+      {
+        "id": "forge-mrl0lqxw-1-dongmen-old-street-night",
+        "name": "东门老街夜市",
+        "cat": "人文",
+        "rar": "SSR",
+        "keji": 35,
+        "renqi": 95,
+        "shengtai": 25,
+        "diyun": 80,
+        "intro": "烤串臭豆腐香气弥漫，深圳最接地气的繁华夜市缩影。",
+        "forged": true,
+        "art": null,
+        "artStatus": "error: fetch failed"
+      },
+      {
+        "id": "forge-mrl0lqxw-2-shuiwei-1368-night-marke",
+        "name": "水围1368夜市",
+        "cat": "人文",
+        "rar": "SR",
+        "keji": 40,
+        "renqi": 88,
+        "shengtai": 30,
+        "diyun": 80,
+        "intro": "骑楼街巷间寻味地道佳肴，南洋风情与现代潮吃在此碰撞。",
+        "forged": true,
+        "art": "forged/forge-mrl0lqxw-2-shuiwei-1368-night-marke.png",
+        "artStatus": "done"
+      },
+      {
+        "id": "forge-mrl0lqxw-3-xixiang-yantian-street-f",
+        "name": "西乡盐田街夜市",
+        "cat": "文旅",
+        "rar": "R",
+        "keji": 20,
+        "renqi": 88,
+        "shengtai": 40,
+        "diyun": 72,
+        "intro": "宝安最热闹的露天夜市，烤串炒粉交织出打工人的深夜食堂。",
+        "forged": true,
+        "art": "forged/forge-mrl0lqxw-3-xixiang-yantian-street-f.png",
+        "artStatus": "done"
+      }
+    ],
+    "proofRef": "887b95b8-aa6a-49ba-9a58-6afd32117639",
+    "teeVerified": true,
+    "model": "glm-5.2",
+    "ts": 1784055537572
+  }
+]
