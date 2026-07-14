@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>光明地标比拼卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=Playfair+Display:wght@700;800;900&family=Noto+Serif+SC:wght@700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="lib/qrcode.js"></script>
+<script src="gmp.js"></script>
+<style>
+:root{
+  /* 💎 Holographic collectible identity — deep cosmic indigo + foil rainbow. */
+  --space:#0a0b2e; --space-2:#141654; --space-3:#1f1f6e;
+  --ink:#eef0ff; --ink-soft:#a9aede; --ink-mute:#6f74b0;
+  --cyan:#3fe7ff; --magenta:#ff4fd8; --violet:#8b6bff; --gold:#ffd24a;
+  --keji:#3fe7ff; --renqi:#ff6fae; --shengtai:#5dffa8; --diyun:#ffce5d;
+  --card-bg:rgba(28,30,86,.72);
+  --line:rgba(160,170,255,.18);
+  --win:#5dffa8; --lose:#ff5c8a;
+  --radius:18px; --radius-sm:12px;
+  --disp:'Oxanium','Noto Sans SC',sans-serif;
+  --sans:'Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  height:100dvh;
+  font-family:var(--sans);color:var(--ink);
+  background:
+    radial-gradient(circle at 18% 10%,rgba(63,231,255,.16) 0%,transparent 34%),
+    radial-gradient(circle at 84% 14%,rgba(255,79,216,.16) 0%,transparent 32%),
+    radial-gradient(circle at 50% 112%,rgba(139,107,255,.28) 0%,transparent 50%),
+    linear-gradient(180deg,#06061c 0%,var(--space) 45%,#0c0d38 100%);
+  background-attachment:fixed;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7;
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 22%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 28% 68%,#bfe9ff,transparent),
+    radial-gradient(1.6px 1.6px at 47% 38%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 63% 82%,#ffd9f6,transparent),
+    radial-gradient(1.5px 1.5px at 78% 28%,#fff,transparent),
+    radial-gradient(1.2px 1.2px at 88% 60%,#d6c9ff,transparent),
+    radial-gradient(1.3px 1.3px at 38% 88%,#fff,transparent);
+  animation:twinkle 5s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.35}to{opacity:.85}}
+
+.app{position:relative;z-index:1;height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;max-width:480px;margin:0 auto;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);width:100%}
+.screen{display:none;width:100%;height:100%;flex-direction:column;animation:fadeIn .35s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 26px;border-radius:12px;border:none;cursor:pointer;
+  font-family:var(--disp);font-size:16px;font-weight:700;letter-spacing:.04em;transition:transform .12s,box-shadow .15s,filter .15s;color:#06061c;position:relative;overflow:hidden}
+.btn:active{transform:translateY(2px)}
+.btn-holo{background:linear-gradient(120deg,var(--cyan),var(--violet) 45%,var(--magenta));color:#fff;box-shadow:0 6px 22px rgba(139,107,255,.5)}
+.btn-holo::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-120%);animation:sheen 3.5s ease-in-out infinite}
+@keyframes sheen{0%,60%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+.btn-ghost{background:rgba(160,170,255,.08);color:var(--ink-soft);border:1.5px solid var(--line)}
+.btn-ghost:active{transform:translateY(2px)}
+.btn-lg{padding:12px 40px;font-size:17px}
+.btn-block{width:100%}
+.btn:disabled{filter:grayscale(.5) opacity(.55);pointer-events:none}
+
+/* avatar — unified circular frame; images carry their own baked ring, so scale up to crop it and apply one consistent gradient ring */
+.ava{border-radius:50%;overflow:hidden;background:linear-gradient(145deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;box-shadow:0 0 0 2px var(--space),0 0 0 4px rgba(63,231,255,.55)}
+.ava img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.16)}
+.ava .emoji{font-size:60%}
+.ava.ai{background:linear-gradient(145deg,var(--magenta),#ff8a3d);box-shadow:0 0 0 2px var(--space),0 0 0 4px rgba(255,79,216,.55)}
+
+/* home identity row + roster select */
+.ident{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.ident-nm{font-family:var(--disp);font-size:16px;font-weight:800;color:var(--ink);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ident-edit{font-family:var(--disp);font-size:11px;font-weight:700;color:var(--cyan);background:rgba(63,231,255,.1);border:1px solid var(--line);border-radius:999px;padding:4px 11px;cursor:pointer}
+.ident-edit:active{transform:scale(.95)}
+.roster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rost-cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;border:1.5px solid var(--line);background:rgba(160,170,255,.05);cursor:pointer;transition:all .15s}
+.rost-cell.sel{border-color:var(--cyan);background:rgba(63,231,255,.14);box-shadow:0 0 18px rgba(63,231,255,.3)}
+.rost-cell:active{transform:scale(.96)}
+.rost-ava{width:62px;height:62px;font-size:30px}
+.rost-nm{font-family:var(--disp);font-size:11px;font-weight:700;color:var(--ink-soft);text-align:center;line-height:1.2}
+.rost-cell.sel .rost-nm{color:var(--cyan)}
+
+/* ── HOME ── */
+#screen-home{align-items:center;justify-content:center;text-align:center;overflow-y:auto}
+.home-inner{display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 4px 4px;width:100%}
+.home-kicker{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:.32em;color:var(--cyan);text-transform:uppercase}
+.home-hero-ava{width:72px;height:72px;font-size:38px;animation:floaty 3.6s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.home-title{font-family:var(--disp);font-size:32px;font-weight:800;line-height:1.02;letter-spacing:.02em;
+  background:linear-gradient(110deg,#fff,var(--cyan) 38%,var(--magenta) 72%,#fff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 4px 18px rgba(139,107,255,.5))}
+.home-sub{font-size:12px;color:var(--ink-soft);line-height:1.55;max-width:340px}
+.dex{position:relative;width:100%;max-width:360px;background:linear-gradient(160deg,rgba(63,231,255,.1),rgba(255,79,216,.08));
+  border:1px solid var(--line);border-radius:16px;padding:11px 14px 10px;backdrop-filter:blur(6px);box-shadow:0 12px 34px rgba(8,8,40,.5),inset 0 0 0 1px rgba(255,255,255,.05)}
+.dex-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dex-title{font-family:var(--disp);font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--ink)}
+.dex-count{font-family:var(--disp);font-size:13px;font-weight:700;color:var(--gold)}
+.dex-carousel{overflow:hidden;width:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.dex-track{display:flex;gap:6px;width:max-content;animation:dexMarquee 28s linear infinite}
+@keyframes dexMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.dex:active .dex-track{animation-play-state:paused}
+.dex-thumb{width:60px;height:80px;border-radius:7px;overflow:hidden;flex-shrink:0;border:1px solid rgba(160,170,255,.18);background:rgba(10,11,46,.7);display:flex;align-items:center;justify-content:center;color:var(--ink-mute);font-size:12px;position:relative}
+.dex-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.dex-thumb.owned::after{content:'';position:absolute;inset:0;background:linear-gradient(130deg,transparent 40%,rgba(255,255,255,.25) 50%,transparent 60%);pointer-events:none}
+.footnote{font-size:10.5px;color:var(--ink-mute);text-align:center;padding:8px 0 2px;line-height:1.6}
+
+/* ── BATTLE ── */
+#screen-battle{justify-content:flex-start}
+.b-top{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 2px 4px;flex-shrink:0;gap:8px}
+.b-side{display:flex;align-items:center;gap:8px}
+.b-side.ai{flex-direction:row-reverse;text-align:right}
+.b-side .ava{width:38px;height:38px;font-size:20px}
+.b-meta .nm{font-family:var(--disp);font-size:13px;font-weight:700;line-height:1.1}
+.b-meta .ct{font-family:var(--disp);font-size:11px;font-weight:700;color:var(--ink-soft)}
+.b-meta .ct b{color:var(--gold)}
+.b-round{flex:1;text-align:center}
+.b-round .rl{font-family:var(--disp);font-size:10px;letter-spacing:.16em;color:var(--ink-mute)}
+.b-round .rn{font-family:var(--disp);font-size:15px;font-weight:800;color:var(--ink)}
+
+.arena{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;position:relative;min-height:0;padding:2px 0;overflow:hidden}
+#ai-slot,#me-slot{flex:1 1 0;min-height:0;width:100%;display:flex;justify-content:center}
+
+/* big holo card */
+.gcard{position:relative;width:100%;max-width:380px;border-radius:16px;overflow:hidden;
+  background:var(--card-bg);border:1px solid rgba(160,170,255,.25);
+  box-shadow:0 14px 38px rgba(6,6,30,.6),inset 0 0 0 1px rgba(255,255,255,.06);
+  display:flex;flex-direction:column;flex-shrink:0}
+#ai-slot .gcard,#me-slot .gcard,#mp-slot .gcard{height:100%;flex-shrink:1}
+.gcard.flipping{animation:flipIn .45s ease}
+@keyframes flipIn{from{transform:perspective(900px) rotateY(82deg);opacity:0}to{transform:perspective(900px) rotateY(0);opacity:1}}
+.gcard .art{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0a0b2e;cursor:zoom-in}
+#ai-slot .gcard .art,#me-slot .gcard .art,#mp-slot .gcard .art{flex:1 1 auto;aspect-ratio:auto;min-height:60px}
+.gcard .art img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:center;
+  animation:kenburns 12s ease-in-out infinite alternate}
+@keyframes kenburns{
+  0%{transform:scale(1.06) translate(-2%,-1%)}
+  100%{transform:scale(1.22) translate(3%,2%)}
+}
+.gcard .art::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg,transparent 38%,rgba(255,255,255,.26) 48%,rgba(63,231,255,.12) 52%,transparent 62%);
+  background-size:250% 250%;animation:holoshift 6s linear infinite;mix-blend-mode:screen}
+@keyframes holoshift{0%{background-position:0% 0%}100%{background-position:200% 200%}}
+.gcard .zoomtip{position:absolute;bottom:6px;right:8px;z-index:4;font-size:10px;color:#fff;background:rgba(6,6,30,.5);border-radius:6px;padding:2px 7px;backdrop-filter:blur(3px);pointer-events:none}
+.gcard .rarity{position:absolute;top:8px;left:8px;z-index:3;font-family:var(--disp);font-size:11px;font-weight:800;letter-spacing:.08em;padding:3px 9px;border-radius:6px;color:#06061c;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.r-SSR{background:linear-gradient(120deg,var(--gold),#ffae3d)}
+.r-SR{background:linear-gradient(120deg,var(--magenta),var(--violet));color:#fff}
+.r-R{background:linear-gradient(120deg,var(--cyan),#5dffa8)}
+.gcard .cat{position:absolute;top:8px;right:8px;z-index:3;font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;background:rgba(6,6,30,.66);color:var(--ink-soft);backdrop-filter:blur(4px)}
+.gcard .nm{position:absolute;left:10px;bottom:8px;z-index:3;font-family:var(--disp);font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.gcard .body{padding:8px 11px 10px;display:flex;flex-direction:column;gap:6px}
+.statline{display:flex;align-items:center;gap:9px;background:rgba(10,11,46,.5);border:1.5px solid transparent;border-radius:9px;padding:8px 11px;transition:all .18s}
+.statline.pick{cursor:pointer}
+.statline.pick:active{transform:scale(.985)}
+.statline .si{font-size:15px;width:18px;text-align:center}
+.statline .sl{font-family:var(--disp);font-size:12.5px;font-weight:700;flex:0 0 50px;color:var(--ink-soft)}
+.statbar{flex:1;height:8px;border-radius:999px;background:rgba(160,170,255,.14);overflow:hidden}
+.statbar i{display:block;height:100%;border-radius:999px;transition:width .5s ease}
+.statline .sv{font-family:var(--disp);font-size:15px;font-weight:800;flex:0 0 30px;text-align:right}
+.s-keji .sv,.s-keji .si{color:var(--keji)} .s-keji .statbar i{background:linear-gradient(90deg,#1f9bd8,var(--keji))}
+.s-renqi .sv,.s-renqi .si{color:var(--renqi)} .s-renqi .statbar i{background:linear-gradient(90deg,#d8497f,var(--renqi))}
+.s-shengtai .sv,.s-shengtai .si{color:var(--shengtai)} .s-shengtai .statbar i{background:linear-gradient(90deg,#2fae6e,var(--shengtai))}
+.s-diyun .sv,.s-diyun .si{color:var(--diyun)} .s-diyun .statbar i{background:linear-gradient(90deg,#c79a2e,var(--diyun))}
+.statline.hl{border-color:var(--violet);background:rgba(139,107,255,.16)}
+.statline.win{border-color:var(--win);background:rgba(93,255,168,.2);box-shadow:0 0 22px rgba(93,255,168,.55);animation:winpulse .6s ease}
+@keyframes winpulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
+.statline.lose{border-color:var(--lose);background:rgba(255,92,138,.12)}
+.statline.disabled{pointer-events:none}
+.gcard.win-card{box-shadow:0 0 0 2px var(--win),0 14px 40px rgba(93,255,168,.4)}
+.gcard.lose-card{filter:saturate(.5) brightness(.78);opacity:.82}
+
+/* VS divider */
+.vsbar{display:flex;align-items:center;justify-content:center;width:100%;position:relative;height:0}
+.versus{font-family:var(--disp);font-weight:800;font-size:24px;color:#fff;text-shadow:0 0 18px var(--violet);
+  background:linear-gradient(135deg,var(--space-2),var(--space-3));border:1.5px solid var(--line);border-radius:999px;padding:3px 16px;
+  position:relative;z-index:4;transition:transform .2s,opacity .2s}
+.versus.clash{animation:clash .5s cubic-bezier(.34,1.7,.5,1)}
+@keyframes clash{0%{transform:scale(.4) rotate(-12deg);opacity:.4}60%{transform:scale(1.35) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+
+/* AI card back */
+.gcard.back .art{display:flex;align-items:center;justify-content:center;cursor:default}
+.cardback-deco{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(45deg,rgba(63,231,255,.06) 0 8px,transparent 8px 16px),linear-gradient(160deg,var(--space-2),var(--space));
+  font-size:48px;filter:drop-shadow(0 0 14px rgba(139,107,255,.6))}
+.gcard.back .body{align-items:center}
+
+.b-hint{min-height:22px;font-size:13px;color:var(--ink-soft);text-align:center;font-family:var(--disp);letter-spacing:.03em;flex-shrink:0;padding:2px 6px}
+.b-actions{flex-shrink:0;display:flex;gap:10px;width:100%;padding:8px 0 6px}
+
+/* result */
+#screen-result{align-items:center;justify-content:center;text-align:center;overflow-y:auto}
+.res-inner{display:flex;flex-direction:column;align-items:center;gap:13px;padding:18px 4px;width:100%;max-width:420px}
+.res-trophy{font-size:68px;filter:drop-shadow(0 10px 22px rgba(139,107,255,.6));animation:popIn .5s cubic-bezier(.34,1.56,.64,1)}
+.res-title{font-family:var(--disp);font-size:26px;font-weight:800;background:linear-gradient(110deg,#fff,var(--cyan),var(--magenta));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.res-card{background:var(--card-bg);border:1px solid var(--line);border-radius:16px;padding:15px 22px;width:100%;backdrop-filter:blur(6px)}
+.res-score{font-family:var(--disp);font-size:46px;font-weight:800;color:var(--gold);line-height:1}
+.res-score-l{font-size:12px;color:var(--ink-mute);font-family:var(--disp);letter-spacing:.1em}
+.res-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;width:100%}
+.res-stat{background:rgba(160,170,255,.07);border:1px solid var(--line);border-radius:12px;padding:11px 6px}
+.res-stat-n{font-family:var(--disp);font-size:21px;font-weight:800;color:var(--cyan)}
+.res-stat-l{font-size:10px;color:var(--ink-mute);margin-top:3px;font-family:var(--disp);letter-spacing:.06em}
+/* story */
+.story{width:100%;text-align:left;background:rgba(10,11,46,.5);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.story-h{font-family:var(--disp);font-size:14px;font-weight:800;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.story-p{font-size:12.5px;color:var(--ink-soft);line-height:1.85}
+.story-p b.w{color:var(--win)} .story-p b.l{color:var(--lose)} .story-p b.n{color:var(--cyan)}
+.res-rank{font-size:13px;color:var(--ink-soft);line-height:1.7;background:rgba(160,170,255,.07);border:1px solid var(--line);border-radius:14px;padding:13px 18px;width:100%}
+.res-rank b{color:var(--gold)}
+.share-banner{width:100%;background:linear-gradient(120deg,rgba(255,210,74,.16),rgba(255,79,216,.12));border:1px solid rgba(255,210,74,.4);border-radius:14px;padding:13px 16px;display:flex;align-items:center;gap:12px;text-align:left}
+.share-banner .sb-ic{font-size:28px}
+.share-banner .sb-t{font-family:var(--disp);font-size:13px;font-weight:800;color:var(--gold)}
+.share-banner .sb-d{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.4}
+
+/* toast */
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:400;background:rgba(20,22,84,.95);border:1px solid var(--line);color:#fff;border-radius:999px;padding:10px 20px;font-size:13px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.5);animation:popIn .3s ease;max-width:92vw;backdrop-filter:blur(8px)}
+.toast.out{opacity:0;transition:opacity .25s}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+/* overlays */
+.overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(6,6,28,.82);backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:18px}
+.overlay.active{display:flex;animation:fadeIn .2s ease}
+.modal{background:linear-gradient(165deg,var(--space-2),var(--space));border:1px solid var(--line);border-radius:18px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:18px 18px 22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.modal-title{font-family:var(--disp);font-size:18px;font-weight:800;text-align:center;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--ink-soft);text-align:center;margin-bottom:14px}
+.dexfull{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.dexf-cell{border-radius:11px;overflow:hidden;background:rgba(10,11,46,.7);border:1px solid var(--line);position:relative;cursor:pointer}
+.dexf-cell .dimg{aspect-ratio:16/9;width:100%;object-fit:cover;display:block;animation:kenburns 12s ease-in-out infinite alternate}
+.dexf-cell.locked .dimg{filter:grayscale(1) brightness(.28)}
+.dexf-cell .dnm{font-family:var(--disp);font-size:12px;font-weight:700;padding:6px 8px;line-height:1.2}
+.dexf-cell .drar{position:absolute;top:6px;left:6px;font-family:var(--disp);font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;color:#06061c;z-index:2}
+.dexf-cell.locked .dnm{color:var(--ink-mute)}
+
+/* image zoom lightbox */
+#zoom-overlay{display:none;position:fixed;inset:0;z-index:350;background:rgba(4,4,18,.92);align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:14px}
+#zoom-overlay.active{display:flex;animation:fadeIn .2s ease}
+.zoom-img{width:100%;max-width:560px;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);border:1px solid var(--line)}
+.zoom-cap{text-align:center}
+.zoom-nm{font-family:var(--disp);font-size:20px;font-weight:800}
+.zoom-intro{font-size:13px;color:var(--ink-soft);line-height:1.7;max-width:560px;margin-top:6px}
+.zoom-x{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:16px;width:40px;height:40px;border-radius:50%;background:rgba(160,170,255,.14);border:1px solid var(--line);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* victory 立绘 reveal — magazine cover */
+#reveal-overlay{display:none;position:fixed;inset:0;z-index:360;background:rgba(4,4,18,.93);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:18px}
+#reveal-overlay.active{display:flex;animation:fadeIn .22s ease}
+.reveal-card{width:100%;max-width:360px;background:linear-gradient(180deg,#141633,#0b0c1d);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.7);animation:revealPop .42s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes revealPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+.reveal-cover{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;background:#0b0c1d;
+  /* per-landmark theme vars (overridden in JS) */
+  --rc-accent:#ffd24a; --rc-mast-ff:'Playfair Display','Noto Serif SC',serif; --rc-mast-size:46px; --rc-mast-ls:.02em; --rc-title-ff:'Noto Serif SC',serif; --rc-tint:rgba(8,8,24,.0)}
+.reveal-cover img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.rc-veil{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,6,20,.34) 0%,transparent 22%,transparent 50%,rgba(8,8,22,.62) 76%,rgba(6,6,18,.95) 100%),var(--rc-tint)}
+.rc-top{position:absolute;top:0;left:0;right:0;padding:14px 16px 0;z-index:3;text-align:center}
+.rc-mast{font-family:var(--rc-mast-ff);font-weight:900;font-size:var(--rc-mast-size);line-height:.92;letter-spacing:var(--rc-mast-ls);
+  color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.55);text-transform:uppercase}
+.rc-issue{margin-top:2px;font-size:9.5px;letter-spacing:.42em;color:rgba(255,255,255,.82);text-transform:uppercase;text-indent:.42em}
+.reveal-rar{position:absolute;top:13px;right:13px;font-family:var(--disp);font-size:12px;font-weight:800;padding:3px 10px;border-radius:7px;color:#3a2a06;z-index:4}
+.rc-bottom{position:absolute;left:0;right:0;bottom:0;padding:0 18px 16px;z-index:3}
+.rc-kicker{font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--rc-accent);text-transform:uppercase;margin-bottom:5px}
+.reveal-nm{font-family:var(--rc-title-ff);font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 16px rgba(0,0,0,.7);line-height:1.04;letter-spacing:.01em}
+.rc-sub{margin-top:7px;font-size:12px;color:rgba(255,255,255,.86);line-height:1.45;font-weight:500;max-width:84%;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.rc-foot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px}
+.rc-barcode{display:flex;align-items:flex-end;gap:2px;height:26px}
+.rc-barcode i{width:2px;height:100%;background:rgba(255,255,255,.9)}
+.rc-barcode i:nth-child(2n){height:64%}.rc-barcode i:nth-child(3n){height:88%;width:3px}.rc-barcode i:nth-child(5n){height:46%}.rc-barcode i:nth-child(7n){width:1px}
+.rc-cat{font-size:11px;font-weight:700;color:#06061c;background:var(--rc-accent);padding:3px 11px;border-radius:999px;letter-spacing:.04em}
+.reveal-intro{font-size:13px;color:var(--ink-soft);line-height:1.75;padding:14px 20px 2px;text-align:center}
+.reveal-acts{display:flex;gap:10px;padding:14px 18px 18px}
+.reveal-acts .btn{flex:1;margin:0;font-size:14px;padding:12px 10px}
+.btn-ghost{background:rgba(160,170,255,.12);color:var(--ink);border:1px solid var(--line)}
+/* baked-cover landmarks already have masthead+title+barcode in the image: hide all code chrome, show the clean cover */
+.reveal-cover.baked .rc-top,.reveal-cover.baked .rc-kicker,.reveal-cover.baked .reveal-nm,.reveal-cover.baked .rc-sub,.reveal-cover.baked .rc-veil{display:none}
+.reveal-cover.baked .reveal-rar{display:none}
+.reveal-cover.baked .rc-bottom{display:none}
+
+/* share long-image preview */
+#share-overlay .modal{max-width:400px}
+#share-canvas-wrap{width:100%;display:flex;justify-content:center;margin-bottom:14px}
+#share-canvas{width:100%;max-width:330px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.ba-corner{position:absolute;top:max(10px,env(safe-area-inset-top));right:14px;width:60px;height:auto;z-index:30;opacity:.9;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.45))}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <img class="ba-corner" src="ba-logo.png" alt="BigApple" onerror="this.style.display='none'">
+    <div class="home-inner">
+      <div class="home-kicker">Guangming TCG · 全息地标比拼</div>
+      <div class="ava home-hero-ava" id="home-ava" onclick="openRoster()"><span class="emoji">🧑‍🚀</span></div>
+      <h1 class="home-title">光明地标<br>比拼卡</h1>
+      <div class="ident">
+        <span class="ident-nm" id="home-name">光明探索者</span>
+        <button class="ident-edit" onclick="editName()">✎ 改名</button>
+        <button class="ident-edit" onclick="openRoster()">🎭 换角色</button>
+      </div>
+      <p class="home-sub">收集全息光明地标卡，比拼科技力 · 人气 · 生态 · 底蕴。赢牌集卡，集齐图鉴解锁专属分享长图。</p>
+      <div class="dex" onclick="openDex()">
+        <div class="dex-head">
+          <span class="dex-title">◈ 全息图鉴</span>
+          <span class="dex-count" id="dex-count">0 / 14</span>
+        </div>
+        <div class="dex-grid" id="dex-grid"></div>
+      </div>
+      <button class="btn btn-holo btn-lg" onclick="enterBattle()">⚔️ 开始比拼</button>
+      <button class="btn btn-holo btn-lg" onclick="openForge()" style="background:linear-gradient(120deg,#8b6bff,#3fe7ff 55%,#5dffa8)">🔮 AI 工坊 · 0G 可验证生成</button>
+      <button class="btn btn-holo btn-lg" onclick="startCardsMP()" style="background:linear-gradient(120deg,#5dffa8,#3fe7ff 50%,#8b6bff)">👥 多人游戏（2-6人）</button>
+      <button class="btn btn-ghost" onclick="openDex()">◈ 查看图鉴</button>
+    </div>
+    <div class="footnote">纯网页 · 无需登录 · 不收集任何个人信息</div>
+  </div>
+
+  <!-- BATTLE -->
+  <div id="screen-battle" class="screen">
+    <div class="b-top">
+      <div class="b-side me">
+        <div class="ava" id="me-ava"><span class="emoji">🧑‍🚀</span></div>
+        <div class="b-meta"><div class="nm" id="me-name">你</div><div class="ct">持卡 <b id="me-count">7</b></div></div>
+      </div>
+      <div class="b-round">
+        <div class="rl">ROUND</div>
+        <div class="rn"><span id="round-n">1</span> / <span id="round-tot">7</span></div>
+      </div>
+      <div class="b-side ai">
+        <div class="ava ai" id="ai-ava"><span class="emoji">🤖</span></div>
+        <div class="b-meta"><div class="nm" id="ai-name">光明 AI</div><div class="ct">持卡 <b id="ai-count">7</b></div></div>
+      </div>
+    </div>
+    <div class="arena" id="arena">
+      <div id="ai-slot"></div>
+      <div class="vsbar"><span class="versus" id="versus">VS</span></div>
+      <div id="me-slot"></div>
+    </div>
+    <div class="b-hint" id="b-hint">选择你出牌的一项属性进行比拼</div>
+    <div class="b-actions">
+      <button class="btn btn-ghost" style="flex:0 0 auto" onclick="quitToHome()">退出</button>
+      <button class="btn btn-holo" style="flex:1" id="next-btn" onclick="nextRound()" disabled>下一回合 →</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result" class="screen">
+    <div class="res-inner">
+      <div class="res-trophy" id="res-trophy">🏆</div>
+      <div class="res-title" id="res-title">比拼胜利！</div>
+      <div class="res-card">
+        <div class="res-score-l">本局得分</div>
+        <div class="res-score" id="res-score">0</div>
+      </div>
+      <div class="res-grid">
+        <div class="res-stat"><div class="res-stat-n" id="rs-win">0</div><div class="res-stat-l">胜回合</div></div>
+        <div class="res-stat"><div class="res-stat-n" id="rs-streak">0</div><div class="res-stat-l">最高连胜</div></div>
+        <div class="res-stat"><div class="res-stat-n" id="rs-cards">0</div><div class="res-stat-l">终持卡</div></div>
+      </div>
+      <div class="story">
+        <div class="story-h">📜 光明地标打卡比拼录</div>
+        <div class="story-p" id="story-body"></div>
+      </div>
+      <div class="res-rank" id="res-rank"></div>
+      <div class="share-banner" id="share-banner" style="display:none" onclick="openShare()">
+        <span class="sb-ic">🎴</span>
+        <div><div class="sb-t">图鉴已集齐！</div><div class="sb-d">点击生成你的专属分享长图（带二维码）</div></div>
+      </div>
+      <button class="btn btn-holo btn-lg btn-block" onclick="enterBattle()">⚔️ 再战一局</button>
+      <button class="btn btn-ghost btn-block" onclick="openDex()">◈ 查看图鉴</button>
+      <button class="btn btn-ghost btn-block" onclick="quitToHome()">返回首页</button>
+      <button class="btn btn-ghost btn-block" style="opacity:.7;font-size:13px" onclick="resetProgress()">🗑️ 清除打卡状态重新开始</button>
+    </div>
+  </div>
+
+  <!-- MP BATTLE (turn-based, 2-6 players via GMP) -->
+  <div id="screen-mp" class="screen">
+    <div class="b-top">
+      <div class="b-round" style="flex:1">
+        <div class="rl">本回合出牌</div>
+        <div class="rn" id="mp-turn-name">—</div>
+      </div>
+    </div>
+    <div class="arena" style="justify-content:flex-start">
+      <div id="mp-slot" style="width:100%;flex:1 1 0;min-height:0;display:flex;justify-content:center"></div>
+    </div>
+    <div class="b-hint" id="mp-hint">点击一项属性，数值即为本回合得分</div>
+    <div class="b-actions">
+      <button class="btn btn-ghost" style="flex:0 0 auto" onclick="GMP._exit&&GMP._exit()">退出</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ROSTER MODAL -->
+<div class="overlay" id="roster-overlay">
+  <div class="modal">
+    <div class="modal-title">🎭 选择你的角色</div>
+    <div class="modal-sub">挑一个光明探索者代表你出战 · 头像将出现在比拼与分享长图</div>
+    <div class="roster-grid" id="roster-grid"></div>
+    <button class="btn btn-holo btn-block" style="margin-top:16px" onclick="closeRoster()">确定</button>
+  </div>
+</div>
+
+<!-- DEX MODAL -->
+<div class="overlay" id="dex-overlay">
+  <div class="modal">
+    <div class="modal-title">◈ 全息地标图鉴</div>
+    <div class="modal-sub" id="dex-modal-sub">比拼赢得回合即可解锁地标卡 · 点击放大查看</div>
+    <div class="dexfull" id="dexfull"></div>
+    <button class="btn btn-ghost btn-block" style="margin-top:16px" onclick="closeDex()">关闭</button>
+  </div>
+</div>
+
+<!-- FORGE MODAL (0G AI 工坊) -->
+<div class="overlay" id="forge-overlay">
+  <div class="modal">
+    <div class="modal-title">🔮 AI 卡牌工坊</div>
+    <div class="modal-sub">输入主题，0G 可验证推理即刻锻造 4 张新地标卡 — 每次生成自带链上 TEE 存证</div>
+    <input id="forge-theme" placeholder="例如：深圳夜景 / 光明美食 / 未来科学城" maxlength="50"
+      style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(140,160,255,.35);background:rgba(10,12,40,.75);color:#eef0ff;font-size:15px;margin-bottom:12px">
+    <button class="btn btn-holo btn-block" id="forge-btn" onclick="runForge()">⚒️ 开始锻造</button>
+    <div id="forge-status" style="margin:10px 0;font-size:13px;color:#9db4ff;min-height:18px"></div>
+    <div id="forge-result"></div>
+    <div id="forge-proof" style="display:none;margin-top:10px;background:rgba(10,14,48,.8);border:1px dashed rgba(100,120,220,.5);border-radius:10px;padding:10px 12px;font:12px/1.7 ui-monospace,Menlo,monospace;color:#aab6e8;word-break:break-all"></div>
+    <button class="btn btn-ghost btn-block" style="margin-top:14px" onclick="closeForge()">关闭</button>
+  </div>
+</div>
+
+<!-- ZOOM LIGHTBOX -->
+<div id="zoom-overlay" onclick="closeZoom()">
+  <div class="zoom-x" onclick="closeZoom()">✕</div>
+  <img class="zoom-img" id="zoom-img" alt="">
+  <div class="zoom-cap"><div class="zoom-nm" id="zoom-nm"></div><div class="zoom-intro" id="zoom-intro"></div></div>
+</div>
+
+<!-- VICTORY 立绘 REVEAL (赢得回合时揭示该地标人物立绘) -->
+<div id="reveal-overlay">
+  <div class="reveal-card">
+    <div class="reveal-cover" id="reveal-cover">
+      <img id="reveal-img" alt="">
+      <div class="rc-veil"></div>
+      <div class="rc-top">
+        <div class="rc-mast" id="rc-mast">FUTURA</div>
+        <div class="rc-issue" id="rc-issue">光明 · 城市志</div>
+      </div>
+      <span class="reveal-rar" id="reveal-rar">SSR</span>
+      <div class="rc-bottom">
+        <div class="rc-kicker" id="rc-kicker">COVER STORY · 解锁地标</div>
+        <div class="reveal-nm" id="reveal-nm">光明科学城</div>
+        <div class="rc-sub" id="rc-sub">大湾区综合性国家科学中心</div>
+        <div class="rc-foot">
+          <div class="rc-barcode"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="rc-cat" id="reveal-cat">科创</div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal-intro" id="reveal-intro"></div>
+    <div class="reveal-acts">
+      <button class="btn btn-ghost" onclick="shareReveal()">⤓ 保存封面</button>
+      <button class="btn btn-holo" onclick="closeReveal()">✦ 收入图鉴 ›</button>
+    </div>
+  </div>
+</div>
+
+<!-- COVER SHARE (single landmark magazine cover) -->
+<div class="overlay" id="cover-share-overlay">
+  <div class="modal">
+    <h3 class="modal-title">🪪 地标封面已生成</h3>
+    <div class="modal-sub">长按下图保存到相册，或截图分享给好友</div>
+    <div id="share-canvas-wrap">
+      <img id="cover-share-img" alt="光明地标封面" style="width:100%;max-width:300px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)">
+    </div>
+    <div class="reveal-acts" style="padding:0">
+      <button class="btn btn-ghost" onclick="closeCoverShare()">关闭</button>
+      <button class="btn btn-holo" onclick="downloadCoverShare()">⤓ 下载封面</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE LONG-IMAGE -->
+<div class="overlay" id="share-overlay">
+  <div class="modal">
+    <div class="modal-title">🎴 我的光明地标比拼卡</div>
+    <div class="modal-sub">手机长按下图即可保存到相册，或截图分享给好友</div>
+    <div id="share-canvas-wrap">
+      <canvas id="share-canvas" style="display:none"></canvas>
+      <img id="share-img" alt="光明地标比拼卡分享长图" style="width:100%;max-width:330px;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)">
+    </div>
+    <button class="btn btn-holo btn-block" onclick="downloadShare()">⬇️ 下载长图到文件</button>
+    <button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="closeShare()">关闭</button>
+  </div>
+</div>
+
+<script>
+// ── CARD DATA ───────────────────────────────────────────────────────
+const CARDS = [
+  { id:'science-city',        name:'光明科学城',       cat:'科创', rar:'SSR', keji:98, renqi:82, shengtai:60, diyun:55, intro:'大湾区综合性国家科学中心先行启动区，聚焦合成生物、脑科学等前沿。' },
+  { id:'brain-science',       name:'脑科学装置',       cat:'科创', rar:'SSR', keji:99, renqi:68, shengtai:58, diyun:48, intro:'脑解析与脑模拟大科学装置，解码大脑的国家级科研重器。' },
+  { id:'synbio-lab',          name:'合成生物实验室',   cat:'科创', rar:'SSR', keji:95, renqi:65, shengtai:70, diyun:46, intro:'用工程思维设计生命，光明合成生物研究的核心平台。' },
+  { id:'cloud-valley',        name:'光明云谷',         cat:'科创', rar:'SR',  keji:92, renqi:78, shengtai:66, diyun:50, intro:'大数据与人工智能产业承载区，科学城核心园区之一。' },
+  { id:'science-tech-museum', name:'科学技术馆',       cat:'科创', rar:'SR',  keji:90, renqi:80, shengtai:62, diyun:52, intro:'面向公众的科普殿堂，流线型未来建筑点亮城市天际。' },
+  { id:'rail-station',        name:'光明城站',         cat:'枢纽', rar:'SR',  keji:85, renqi:88, shengtai:55, diyun:58, intro:'赣深高铁门户站，日均输送旅客数万人次的城市枢纽。' },
+  { id:'art-center',          name:'光明文化艺术中心', cat:'人文', rar:'SSR', keji:78, renqi:95, shengtai:65, diyun:72, intro:'标志性"光明之眼"圆环入口，荣获鲁班奖的城市客厅。' },
+  { id:'qiao-yuan',           name:'光明侨院',         cat:'人文', rar:'SSR', keji:62, renqi:86, shengtai:80, diyun:94, intro:'滨水而立的侨乡之窗，承载华侨记忆与归乡情怀的城市新地标。' },
+  { id:'huigui-ting',         name:'回归亭',           cat:'人文', rar:'SR',  keji:40, renqi:82, shengtai:78, diyun:96, intro:'山巅重檐凉亭，落日为归处，眺望城市天际的侨乡精神坐标。' },
+  { id:'qiao-history',        name:'光明侨史馆',       cat:'人文', rar:'SR',  keji:48, renqi:80, shengtai:62, diyun:98, intro:'拓荒群雕与侨史长墙，铭记几代华侨与建设者的奋斗记忆。' },
+  { id:'hongqiao-bridge',     name:'虹桥公园·浮桥',    cat:'生态', rar:'SR',  keji:55, renqi:93, shengtai:88, diyun:60, intro:'蜿蜒山林的红色浮桥，光明绿道最出片的网红打卡地。' },
+  { id:'town-fields',         name:'光明小镇·欢乐田园',cat:'文旅', rar:'SR',  keji:50, renqi:90, shengtai:85, diyun:68, intro:'花海、热气球与露营，"农场到餐桌"生态文旅代表。' },
+  { id:'lake-park',           name:'明湖城市公园',     cat:'生态', rar:'R',   keji:52, renqi:84, shengtai:90, diyun:54, intro:'波光潋滟的城市湖景，市民亲水看日落的好去处。' },
+  { id:'greenway',            name:'大顶岭绿道',       cat:'生态', rar:'R',   keji:45, renqi:80, shengtai:96, diyun:56, intro:'被誉为"城市绿肺"的慢行系统，骑行徒步的绿色天堂。' },
+  { id:'farm',                name:'光明农场大观园',   cat:'人文', rar:'R',   keji:40, renqi:85, shengtai:82, diyun:90, intro:'光明乳鸽的故乡，承载深圳农业记忆的活化石。' },
+  { id:'ancient-village',     name:'迳口古村',         cat:'人文', rar:'R',   keji:35, renqi:70, shengtai:78, diyun:95, intro:'青砖黛瓦的侨乡古村，诉说华侨回归的故事。' },
+  { id:'lychee-orchard',      name:'光明荔枝林',       cat:'生态', rar:'R',   keji:30, renqi:88, shengtai:92, diyun:80, intro:'夏日红果满枝的荔枝林，光明荔枝节的青春主场。' },
+  { id:'maozhou-river',       name:'茅洲河碧道',       cat:'生态', rar:'SR',  keji:58, renqi:82, shengtai:94, diyun:66, intro:'从"墨汁河"到清流碧道，深圳治水的标志性成果，可赛龙舟。' },
+  { id:'phoenix-mountain',    name:'凤凰山森林公园',   cat:'生态', rar:'R',   keji:32, renqi:78, shengtai:93, diyun:88, intro:'主峰约658米的郊野公园，登高祈福的古庙香火绵延。' },
+  { id:'guangming-pigeon',    name:'光明乳鸽',         cat:'人文', rar:'SR',  keji:25, renqi:96, shengtai:60, diyun:92, intro:'皮脆肉嫩的招牌美食，源自光明农场的侨乡饮食记忆。' },
+  { id:'milk-factory',        name:'光明乳业牧场',     cat:'人文', rar:'R',   keji:60, renqi:80, shengtai:75, diyun:85, intro:'几代深圳人鲜奶记忆的源头，1958年农场建立至今。' },
+];
+const ASSET=id=>`assets/cards/${id}.webp`;
+const STATS=[
+  {key:'keji',     label:'科技力', icon:'⚡', cls:'s-keji'},
+  {key:'renqi',    label:'人气',   icon:'🔥', cls:'s-renqi'},
+  {key:'shengtai', label:'生态',   icon:'🌿', cls:'s-shengtai'},
+  {key:'diyun',    label:'底蕴',   icon:'🏛️', cls:'s-diyun'},
+];
+const SHARE_URL='https://app.dalijiao.com:9303/uploads/deployment/p_a812e0cf16eebb82/guangming-cards/index.html';
+
+// ── AVATAR ROSTER ──────────────────────────────────────────────────
+// Selectable player characters (circular holo portraits). Emoji fallback if image missing.
+const ROSTER=[
+  {id:'explorer',     name:'光明探索者', src:'assets/avatars/explorer.webp',     emoji:'🧑‍🚀'},
+  {id:'scientist',    name:'科学少女',   src:'assets/avatars/scientist.webp',    emoji:'👩‍🔬'},
+  {id:'photographer', name:'打卡摄影师', src:'assets/avatars/photographer.webp', emoji:'📸'},
+  {id:'cyclist',      name:'绿道骑手',   src:'assets/avatars/cyclist.webp',      emoji:'🚴'},
+  {id:'foodie',       name:'美食家',     src:'assets/avatars/foodie.webp',       emoji:'🧑‍🍳'},
+];
+const AI_AVATAR={ name:'光明 AI', src:'assets/avatars/ai.webp', emoji:'🤖' };
+function getAvatarIdx(){ const i=parseInt(lsGet('gc_avatar','0')); return (i>=0&&i<ROSTER.length)?i:0; }
+function curAvatar(){ return ROSTER[getAvatarIdx()]; }
+function getName(){ const n=lsGet('gc_name','').trim(); return n||curAvatar().name; }
+function applyAvatar(elId, src, emoji){
+  const el=document.getElementById(elId); if(!el) return;
+  const img=new Image();
+  img.onload=()=>{ el.innerHTML=''; el.appendChild(img); };
+  img.onerror=()=>{ el.innerHTML=`<span class="emoji">${emoji}</span>`; };
+  img.alt=''; img.src=src;
+}
+function refreshIdentity(){
+  const a=curAvatar();
+  applyAvatar('home-ava', a.src, a.emoji);
+  applyAvatar('me-ava', a.src, a.emoji);
+  applyAvatar('ai-ava', AI_AVATAR.src, AI_AVATAR.emoji);
+  const mn=document.getElementById('me-name'); if(mn) mn.textContent=getName();
+  const hn=document.getElementById('home-name'); if(hn) hn.textContent=getName();
+}
+
+// ── STORE ───────────────────────────────────────────────────────────
+function lsGet(k,d){ try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;} }
+function lsSet(k,v){ try{localStorage.setItem(k,String(v));}catch(e){} }
+function getDex(){ try{return JSON.parse(lsGet('gc_dex','[]'))||[];}catch(e){return [];} }
+function addDex(id){ const d=getDex(); if(!d.includes(id)){ d.push(id); lsSet('gc_dex',JSON.stringify(d)); return true;} return false; }
+function getBest(){ return parseInt(lsGet('gc_best','0'))||0; }
+
+// ── STATE ───────────────────────────────────────────────────────────
+let G=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const idById=id=>CARDS.findIndex(c=>c.id===id);
+
+function enterBattle(){
+  const deck=shuffle(CARDS.map((_,i)=>i));
+  const mid=Math.ceil(deck.length/2);
+  G={ me:deck.slice(0,mid), ai:deck.slice(mid), round:0,
+      score:0, wins:0, streak:0, maxStreak:0, locked:false, meCard:null, aiCard:null,
+      newCards:[], log:[], aiName:pickAi() };
+  G.total=Math.min(G.me.length,G.ai.length);
+  document.getElementById('round-tot').textContent=G.total;
+  document.getElementById('ai-name').textContent=G.aiName;
+  refreshIdentity();
+  document.getElementById('share-overlay').classList.remove('active');
+  document.getElementById('dex-overlay').classList.remove('active');
+  tryFullscreen();
+  showScreen('battle');
+  startRound();
+}
+
+function startRound(){
+  G.locked=false;
+  if(G.me.length===0||G.ai.length===0||G.round>=G.total) return endGame();
+  G.round++;
+  G.meCard=G.me[0]; G.aiCard=G.ai[0];
+  document.getElementById('round-n').textContent=G.round;
+  document.getElementById('me-count').textContent=G.me.length;
+  document.getElementById('ai-count').textContent=G.ai.length;
+  document.getElementById('next-btn').disabled=true;
+  document.getElementById('b-hint').textContent='选择你出牌的一项属性进行比拼';
+  document.getElementById('ai-slot').innerHTML=renderCardBack();
+  document.getElementById('me-slot').innerHTML=renderCard(G.meCard,true);
+}
+
+function renderCardBack(){
+  return `<div class="gcard back flipping">
+    <div class="art" style="aspect-ratio:16/9"><div class="cardback-deco">◈</div></div>
+    <div class="body"><div class="b-hint" style="padding:4px 0">${G.aiName||'光明 AI'} · 待出牌</div></div>
+  </div>`;
+}
+function renderCard(idx, pickable){
+  const c=CARDS[idx];
+  const stats=STATS.map(s=>`
+    <div class="statline ${s.cls} ${pickable?'pick':''}" ${pickable?`onclick="pickStat('${s.key}')"`:''} data-k="${s.key}">
+      <span class="si">${s.icon}</span><span class="sl">${s.label}</span>
+      <span class="statbar"><i style="width:${c[s.key]}%"></i></span>
+      <span class="sv">${c[s.key]}</span>
+    </div>`).join('');
+  return `<div class="gcard flipping" id="card-${pickable?'me':'ai'}">
+    <div class="art" onclick="zoomCard('${c.id}')">
+      <img src="${ASSET(c.id)}" alt="${c.name}" onerror="this.style.display='none'">
+      <span class="rarity r-${c.rar}">${c.rar}</span>
+      <span class="cat">${c.cat}</span>
+      <span class="nm">${c.name}</span>
+      <span class="zoomtip">🔍 点击放大</span>
+    </div>
+    <div class="body">${stats}</div>
+  </div>`;
+}
+
+function pickStat(key){
+  if(G.locked) return;
+  G.locked=true;
+  const mc=CARDS[G.meCard], ac=CARDS[G.aiCard];
+  document.getElementById('ai-slot').innerHTML=renderCard(G.aiCard,false);
+  const vs=document.getElementById('versus'); vs.classList.remove('clash'); void vs.offsetWidth; vs.classList.add('clash');
+  setTimeout(()=>{
+    document.querySelectorAll('#me-slot .statline').forEach(el=>{ el.classList.add('disabled'); if(el.dataset.k===key) el.classList.add('hl'); });
+    document.querySelectorAll('#ai-slot .statline').forEach(el=>{ if(el.dataset.k===key) el.classList.add('hl'); });
+    const mv=mc[key], av=ac[key];
+    const res = mv>av?'win':(mv<av?'lose':'tie');
+    judge(res,key);
+  },300);
+}
+
+function judge(res, key){
+  const meLine=document.querySelector(`#me-slot .statline[data-k="${key}"]`);
+  const aiLine=document.querySelector(`#ai-slot .statline[data-k="${key}"]`);
+  const meCardEl=document.getElementById('card-me'), aiCardEl=document.getElementById('card-ai');
+  const mc=CARDS[G.meCard], ac=CARDS[G.aiCard];
+  const statLabel=STATS.find(s=>s.key===key).label;
+  G.me.shift(); G.ai.shift();
+  if(res==='win'){
+    meLine.classList.add('win'); aiLine.classList.add('lose');
+    meCardEl&&meCardEl.classList.add('win-card'); aiCardEl&&aiCardEl.classList.add('lose-card');
+    G.wins++; G.streak++; G.maxStreak=Math.max(G.maxStreak,G.streak);
+    const gain=100+(G.streak>=2?(G.streak-1)*25:0); G.score+=gain;
+    G.me.push(G.meCard,G.aiCard);
+    [G.meCard,G.aiCard].forEach(i=>{ if(addDex(CARDS[i].id)) G.newCards.push(CARDS[i]); });
+    document.getElementById('b-hint').innerHTML = G.streak>=2?`🔥 你赢了！连胜 x${G.streak}　+${gain}`:`✅ 你赢了这回合！　+${gain}`;
+    confettiBurst();
+    G.log.push({r:res,me:mc.name,ai:ac.name,stat:statLabel,mv:mc[key],av:ac[key]});
+    // 赢得回合 → 揭示你出战地标的人物立绘（高颜值时尚封面），收入图鉴
+    setTimeout(()=>showReveal(mc), 520);
+  } else if(res==='lose'){
+    meLine.classList.add('lose'); aiLine.classList.add('win');
+    aiCardEl&&aiCardEl.classList.add('win-card'); meCardEl&&meCardEl.classList.add('lose-card');
+    G.streak=0; G.ai.push(G.aiCard,G.meCard);
+    document.getElementById('b-hint').textContent='💢 AI 赢了这回合，卡牌被夺走';
+    G.log.push({r:res,me:mc.name,ai:ac.name,stat:statLabel,mv:mc[key],av:ac[key]});
+  } else {
+    G.streak=0; G.me.push(G.meCard); G.ai.push(G.aiCard);
+    document.getElementById('b-hint').textContent='⚖️ 平局，各自收回卡牌';
+    G.log.push({r:res,me:mc.name,ai:ac.name,stat:statLabel,mv:mc[key],av:ac[key]});
+  }
+  document.getElementById('me-count').textContent=G.me.length;
+  document.getElementById('ai-count').textContent=G.ai.length;
+  refreshDexHome();
+  const nb=document.getElementById('next-btn'); nb.disabled=false;
+  nb.textContent=(G.me.length===0||G.ai.length===0||G.round>=G.total)?'查看战绩 →':'下一回合 →';
+}
+
+function nextRound(){
+  if(G.me.length===0||G.ai.length===0||G.round>=G.total) return endGame();
+  startRound();
+}
+
+// ── STORY ───────────────────────────────────────────────────────────
+// Regenerated entirely from G.log — the real per-round battle record captured in judge().
+function buildStory(){
+  const wins=G.log.filter(l=>l.r==='win');
+  const opener=`这一天，<b class="n">${getName()}</b>带着光明地标卡踏上征途，与「${G.aiName}」在星河之间展开 ${G.log.length} 回合较量。`;
+  const mid=G.log.map((l,i)=>{
+    if(l.r==='win') return `第 ${i+1} 回合，你亮出<b class="n">${l.me}</b>，以${l.stat} <b class="w">${l.mv}</b> 力压对方${l.ai}的 ${l.av}，赢下一城。`;
+    if(l.r==='lose') return `第 ${i+1} 回合，<b class="n">${l.me}</b>的${l.stat}（${l.mv}）惜败于对方${l.ai}的 <b class="l">${l.av}</b>。`;
+    return `第 ${i+1} 回合，<b class="n">${l.me}</b>与${l.ai}的${l.stat}打成平手（${l.mv} : ${l.av}），各自收兵。`;
+  });
+  let climax='';
+  if(G.maxStreak>=3) climax=`其间你打出 <b class="w">${G.maxStreak}</b> 连胜，气势如虹。`;
+  const best=wins.length?wins.reduce((a,b)=>b.mv>a.mv?b:a):null;
+  if(best) climax+=`其中<b class="n">${best.name}</b>的一击 ${best.stat} ${best.mv}，成为全场高光。`;
+  const meHas=G.me.length, aiHas=G.ai.length;
+  const ender = meHas>aiHas?`终局你以 ${meHas} : ${aiHas} 的持卡数胜出，光明的山水人文尽收囊中。`
+            : meHas<aiHas?`终局你以 ${meHas} : ${aiHas} 惜败，但每一张打卡过的地标都已留在图鉴里。`
+            : `终局双方 ${meHas} : ${aiHas} 平局，难分伯仲，约定再战。`;
+  return [opener,...mid,climax,ender].filter(Boolean).join('');
+}
+// plain-text version for canvas
+function storyPlain(){ return buildStory().replace(/<[^>]+>/g,''); }
+// condensed version for the fixed-height share canvas box
+function storyCanvas(){
+  const meHas=G.me.length, aiHas=G.ai.length;
+  const best=G.log.filter(l=>l.r==='win').reduce((a,b)=>(!a||b.mv>a.mv)?b:a,null);
+  const parts=[`${getName()} 与「${G.aiName}」鏖战 ${G.log.length} 回合，胜 ${G.wins} 场。`];
+  if(G.maxStreak>=2) parts.push(`最高 ${G.maxStreak} 连胜，气势如虹。`);
+  if(best) parts.push(`高光一击：${best.name} 的${best.stat} ${best.mv}。`);
+  parts.push(meHas>aiHas?`终局 ${meHas}:${aiHas} 胜出，光明山水尽收囊中。`
+           : meHas<aiHas?`终局 ${meHas}:${aiHas} 惜败，地标已全数打卡入图鉴。`
+           : `终局 ${meHas}:${aiHas} 平局，约定再战。`);
+  return parts.join('');
+}
+
+function endGame(){
+  lsSet('gc_best', Math.max(getBest(),G.score));
+  const meHas=G.me.length, aiHas=G.ai.length;
+  const win = meHas===aiHas ? (G.wins>=Math.ceil(G.round/2)) : meHas>aiHas;
+  document.getElementById('res-score').textContent=G.score;
+  document.getElementById('rs-win').textContent=G.wins;
+  document.getElementById('rs-streak').textContent=G.maxStreak;
+  document.getElementById('rs-cards').textContent=meHas;
+  document.getElementById('story-body').innerHTML=buildStory();
+  const dexN=getDex().length, full=dexN>=CARDS.length;
+  let trophy,title,rank;
+  if(win&&G.score>=900){ trophy='👑'; title='光明卡神'; rank=`完美统治！你以 <b>${G.score}</b> 分碾压对手，图鉴已收录 <b>${dexN}/${CARDS.length}</b> 张。`; }
+  else if(win){ trophy='🏆'; title='比拼胜利！'; rank=`漂亮！你赢得了比拼，斩获 <b>${G.wins}</b> 个回合。图鉴进度 <b>${dexN}/${CARDS.length}</b>。`; }
+  else if(meHas===aiHas){ trophy='🤝'; title='势均力敌'; rank=`难分高下！再来一局拉开差距吧。图鉴进度 <b>${dexN}/${CARDS.length}</b>。`; }
+  else { trophy='🎖️'; title='惜败一局'; rank=`AI 略胜一筹，但你已解锁不少地标卡。图鉴进度 <b>${dexN}/${CARDS.length}</b>，再战一局！`; }
+  document.getElementById('res-trophy').textContent=trophy;
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-rank').innerHTML=rank;
+  document.getElementById('share-banner').style.display=full?'flex':'none';
+  if(G.newCards.length) toast(`◈ 新解锁 ${G.newCards.length} 张地标卡`);
+  showScreen('result');
+}
+
+function quitToHome(){ refreshDexHome(); showScreen('home'); }
+
+function resetProgress(){
+  if(!confirm('确定清除图鉴打卡进度和最高分吗？角色和名字会保留。')) return;
+  try{ localStorage.removeItem('gc_dex'); localStorage.removeItem('gc_best'); }catch(e){}
+  refreshDexHome();
+  toast('已清除打卡状态，可重新集卡');
+  showScreen('home');
+}
+
+function tryFullscreen(){
+  try{ const el=document.documentElement;
+    if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+  }catch(e){}
+}
+
+// ── ROSTER / NAME ───────────────────────────────────────────────────
+function renderRoster(){
+  const cur=getAvatarIdx();
+  const grid=document.getElementById('roster-grid'); if(!grid) return;
+  grid.innerHTML=ROSTER.map((r,i)=>`
+    <div class="rost-cell ${i===cur?'sel':''}" onclick="selectAvatar(${i})">
+      <div class="ava rost-ava" id="rost-ava-${i}"><span class="emoji">${r.emoji}</span></div>
+      <div class="rost-nm">${r.name}</div>
+    </div>`).join('');
+  ROSTER.forEach((r,i)=>applyAvatar(`rost-ava-${i}`, r.src, r.emoji));
+}
+function openRoster(){ renderRoster(); document.getElementById('roster-overlay').classList.add('active'); }
+function closeRoster(){ document.getElementById('roster-overlay').classList.remove('active'); }
+function selectAvatar(i){ lsSet('gc_avatar', i); renderRoster(); refreshIdentity(); }
+function editName(){
+  const cur=lsGet('gc_name','');
+  const v=prompt('给自己起个名字（最多 8 个字）', cur);
+  if(v===null) return;
+  const name=v.trim().slice(0,8);
+  lsSet('gc_name', name);
+  refreshIdentity();
+}
+
+// ── ZOOM ────────────────────────────────────────────────────────────
+function zoomCard(id){
+  const c=CARDS.find(x=>x.id===id); if(!c) return;
+  document.getElementById('zoom-img').src=ASSET(id);
+  document.getElementById('zoom-nm').textContent=`${c.name}　${c.rar}`;
+  document.getElementById('zoom-intro').textContent=c.intro;
+  document.getElementById('zoom-overlay').classList.add('active');
+}
+function closeZoom(){ document.getElementById('zoom-overlay').classList.remove('active'); }
+
+// ── VICTORY 立绘 REVEAL ─────────────────────────────────────────────
+const PORTRAIT=id=>`assets/portraits/${id}.webp`;
+
+// ── per-landmark magazine cover themes ──────────────────────────────
+// mast: 刊名(英) · masthead font · accent · tint(整体色调) · 副标题
+const COVER_THEMES={
+  'science-city':      {mast:'FUTURA',    ff:"'Bebas Neue',sans-serif",      size:'52px',ls:'.06em',accent:'#3fe7ff',tint:'rgba(20,40,80,.20)',  issue:'科学 · 未来 · 大湾区', kicker:'COVER STORY · 城市先行', baked:true},
+  'brain-science':     {mast:'NEURON',    ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.08em',accent:'#7fd4ff',tint:'rgba(18,46,86,.22)',  issue:'脑科学 · 国之重器', kicker:'SCIENCE · 解码大脑'},
+  'synbio-lab':        {mast:'GENESIS',   ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.07em',accent:'#5dffa8',tint:'rgba(20,60,46,.20)',  issue:'合成生物 · 设计生命', kicker:'LAB · 前沿生命科学'},
+  'cloud-valley':      {mast:'CLOUD',     ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.10em',accent:'#8b6bff',tint:'rgba(40,34,78,.22)',  issue:'数智 · 人工智能', kicker:'TECH · 数字光明'},
+  'science-tech-museum':{mast:'DISCOVER', ff:"'Bebas Neue',sans-serif",      size:'46px',ls:'.06em',accent:'#3fe7ff',tint:'rgba(24,44,72,.20)',  issue:'科普 · 探索未来', kicker:'MUSEUM · 点亮好奇'},
+  'rail-station':      {mast:'TRANSIT',   ff:"'Bebas Neue',sans-serif",      size:'48px',ls:'.10em',accent:'#ffd24a',tint:'rgba(50,42,30,.22)',  issue:'枢纽 · 赣深门户', kicker:'CITY · 通达湾区'},
+  'art-center':        {mast:'L’ARTE', ff:"'Playfair Display',serif",    size:'44px',ls:'.01em',accent:'#ff9ad1',tint:'rgba(60,30,52,.22)',  issue:'人文 · 城市客厅', kicker:'ART · 光明之眼'},
+  'qiao-yuan':         {mast:'RETOUR',    ff:"'Playfair Display',serif",     size:'46px',ls:'.04em',accent:'#7fd4a8',tint:'rgba(34,52,46,.22)',  issue:'侨韵 · 归乡 · 大湾区', kicker:'HOMELAND · 侨乡之窗'},
+  'huigui-ting':       {mast:'VESPER',    ff:"'Playfair Display',serif",     size:'46px',ls:'.05em',accent:'#ffb86b',tint:'rgba(62,40,26,.24)',  issue:'归乡 · 落日 · 大湾区', kicker:'RETURN · 落日归处'},
+  'qiao-history':      {mast:'LEGACY',    ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.06em',accent:'#ffce5d',tint:'rgba(54,38,26,.24)',  issue:'侨史 · 拓荒 · 大湾区', kicker:'PIONEER · 不忘来路'},
+  'hongqiao-bridge':   {mast:'VERDE',     ff:"'Playfair Display',serif",     size:'46px',ls:'.02em',accent:'#5dffa8',tint:'rgba(26,58,40,.22)',  issue:'生态 · 山林浮桥', kicker:'NATURE · 出片胜地'},
+  'town-fields':       {mast:'BLOOM',     ff:"'Playfair Display',serif",     size:'46px',ls:'.03em',accent:'#ff9ad1',tint:'rgba(64,40,30,.20)',  issue:'文旅 · 欢乐田园', kicker:'TRAVEL · 花海热气球'},
+  'lake-park':         {mast:'LUMIÈRE',   ff:"'Playfair Display',serif",     size:'42px',ls:'.02em',accent:'#ffd24a',tint:'rgba(54,42,28,.24)',  issue:'生态 · 湖畔黄昏', kicker:'SCENE · 亲水日落'},
+  'greenway':          {mast:'TRAIL',     ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.10em',accent:'#5dffa8',tint:'rgba(22,54,36,.22)',  issue:'生态 · 城市绿肺', kicker:'SPORT · 骑行天堂'},
+  'farm':              {mast:'PASTORALE', ff:"'Playfair Display',serif",     size:'38px',ls:'.02em',accent:'#ffce5d',tint:'rgba(58,44,26,.24)',  issue:'人文 · 农业记忆', kicker:'STORY · 乳鸽故乡'},
+  'ancient-village':   {mast:'故园',      ff:"'Noto Serif SC',serif",        size:'46px',ls:'.14em',accent:'#ffce5d',tint:'rgba(50,40,28,.26)',  issue:'人文 · 侨乡古村', kicker:'HERITAGE · 青砖黛瓦'},
+  'lychee-orchard':    {mast:'SUMMER',    ff:"'Playfair Display',serif",     size:'46px',ls:'.03em',accent:'#ff7a7a',tint:'rgba(64,34,32,.20)',  issue:'生态 · 盛夏荔枝', kicker:'SEASON · 红果满枝'},
+  'maozhou-river':     {mast:'RIVERA',    ff:"'Playfair Display',serif",     size:'46px',ls:'.02em',accent:'#5dffa8',tint:'rgba(24,52,50,.22)',  issue:'生态 · 治水碧道', kicker:'GREEN · 龙舟竞渡'},
+  'phoenix-mountain':  {mast:'PEAK',      ff:"'Bebas Neue',sans-serif",      size:'52px',ls:'.10em',accent:'#ffce5d',tint:'rgba(54,40,26,.24)',  issue:'郊野 · 登高祈福', kicker:'TRAIL · 凤凰之巅'},
+  'guangming-pigeon':  {mast:'SAVEUR',    ff:"'Playfair Display',serif",     size:'44px',ls:'.02em',accent:'#ffce5d',tint:'rgba(60,36,26,.24)',  issue:'美食 · 岭南风味', kicker:'TASTE · 招牌乳鸽'},
+  'milk-factory':      {mast:'DAIRY',     ff:"'Bebas Neue',sans-serif",      size:'50px',ls:'.08em',accent:'#bfe9ff',tint:'rgba(34,48,70,.20)',  issue:'人文 · 鲜奶记忆', kicker:'STORY · 1958'},
+};
+function coverTheme(id){ return COVER_THEMES[id] || {mast:'FUTURA',ff:"'Playfair Display',serif",size:'44px',ls:'.02em',accent:'#ffd24a',tint:'rgba(8,8,24,0)',issue:'光明 · 城市志',kicker:'COVER STORY · 解锁地标'}; }
+
+let _revealCb=null, _revealCard=null;
+function showReveal(card, onClose){
+  _revealCb=onClose||null; _revealCard=card;
+  const t=coverTheme(card.id);
+  const cover=document.getElementById('reveal-cover');
+  cover.classList.add('baked'); // 全部立绘已把杂志文案烤进图，代码只负责叠加 logo+二维码
+  cover.style.setProperty('--rc-accent',t.accent);
+  cover.style.setProperty('--rc-mast-ff',t.ff);
+  cover.style.setProperty('--rc-mast-size',t.size);
+  cover.style.setProperty('--rc-mast-ls',t.ls);
+  cover.style.setProperty('--rc-tint',t.tint);
+  cover.style.setProperty('--rc-title-ff', /serif/i.test(t.ff)?t.ff:"'Noto Serif SC',serif");
+  document.getElementById('rc-mast').textContent=t.mast;
+  document.getElementById('rc-issue').textContent=t.issue;
+  document.getElementById('rc-kicker').textContent=t.kicker;
+  const img=document.getElementById('reveal-img');
+  // 立绘缺失时回退到卡面图，保证任何阶段都能正常揭示
+  img.onerror=()=>{ img.onerror=null; img.src=ASSET(card.id); };
+  img.src=PORTRAIT(card.id);
+  document.getElementById('reveal-nm').textContent=card.name;
+  document.getElementById('reveal-cat').textContent=card.cat;
+  document.getElementById('rc-sub').textContent=card.intro.split(/[，。、,.]/)[0];
+  const rar=document.getElementById('reveal-rar');
+  rar.textContent=card.rar; rar.className='reveal-rar r-'+card.rar;
+  document.getElementById('reveal-intro').textContent=card.intro;
+  document.getElementById('reveal-overlay').classList.add('active');
+}
+function closeReveal(){
+  document.getElementById('reveal-overlay').classList.remove('active');
+  const cb=_revealCb; _revealCb=null; if(cb) cb();
+}
+
+// ── reveal cover → shareable image (QR + BA logo) ──────────────────
+async function shareReveal(){
+  if(!_revealCard) return;
+  toast('正在生成封面…');
+  try{
+    const cv=await buildCoverCanvas(_revealCard);
+    const url=cv.toDataURL('image/png');
+    document.getElementById('cover-share-img').src=url;
+    document.getElementById('cover-share-overlay').classList.add('active');
+  }catch(e){ console.error('cover share failed',e); toast('生成失败，请重试'); }
+}
+function closeCoverShare(){ document.getElementById('cover-share-overlay').classList.remove('active'); }
+function downloadCoverShare(){
+  const img=document.getElementById('cover-share-img');
+  try{ const a=document.createElement('a'); a.download=(_revealCard?_revealCard.name:'光明地标')+'·封面.png'; a.href=img.src; a.click(); toast('已保存封面'); }
+  catch(e){ toast('请长按上方图片保存到相册'); }
+}
+async function buildCoverCanvas(card){
+  const W=1024, H=1536, cv=document.createElement('canvas');
+  cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  const t=coverTheme(card.id);
+  // portrait (fallback to card art)
+  let pic=await loadImg(PORTRAIT(card.id)); if(!pic) pic=await loadImg(ASSET(card.id));
+  ctx.fillStyle='#0b0c1d'; ctx.fillRect(0,0,W,H);
+  if(pic){ const ir=pic.width/pic.height, cr=W/H; let dw,dh;
+    if(ir>cr){ dh=H; dw=H*ir; } else { dw=W; dh=W/ir; }
+    ctx.drawImage(pic,(W-dw)/2,0,dw,dh); }
+
+  if(true){
+    // 所有立绘已把杂志刊名+标题烤进图——分享图右下角只叠小二维码 + BA logo，不加任何文字
+    const qs=120, pad=28, qx=W-qs-pad, qy=H-qs-pad;
+    // 二维码白底卡片，保证在任意封面上可扫
+    ctx.fillStyle='rgba(255,255,255,.96)'; roundRect(ctx, qx-8, qy-8, qs+16, qs+16, 12); ctx.fill();
+    drawQR(ctx, SHARE_URL, qx, qy, qs);
+    // BA logo 叠在二维码左侧，按原图高像素绘制保持清晰
+    const ba0=await loadImg('ba-logo.png');
+    if(ba0){ const bw=78, bh=bw*ba0.height/ba0.width, bx=qx-16-bw, by=H-bh-pad-(qs-bh)/2;
+      ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=14;
+      ctx.drawImage(ba0, bx, by, bw, bh); ctx.shadowBlur=0; }
+    return cv;
+  }
+  // tint + gradient veil
+  const tint=t.tint.match(/rgba?\(([^)]+)\)/); if(tint){ ctx.fillStyle=t.tint; ctx.fillRect(0,0,W,H); }
+  let gv=ctx.createLinearGradient(0,0,0,H);
+  gv.addColorStop(0,'rgba(6,6,20,.42)'); gv.addColorStop(.22,'rgba(6,6,20,0)');
+  gv.addColorStop(.52,'rgba(6,6,20,0)'); gv.addColorStop(.78,'rgba(8,8,22,.66)'); gv.addColorStop(1,'rgba(6,6,18,.97)');
+  ctx.fillStyle=gv; ctx.fillRect(0,0,W,H);
+  // masthead
+  ctx.textAlign='center'; ctx.fillStyle='#fff';
+  const mastPx=parseInt(t.size,10)*1.7;
+  const mastFF=t.ff.replace(/'/g,'').split(',')[0];
+  ctx.font=`900 ${mastPx}px "${mastFF}", "Noto Serif SC", serif`;
+  ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=22;
+  ctx.fillText(t.mast.toUpperCase(), W/2, 78);
+  ctx.shadowBlur=0;
+  ctx.font='600 16px "Noto Sans SC", sans-serif'; ctx.fillStyle='rgba(255,255,255,.85)';
+  ctx.save(); ctx.translate(W/2,104);
+  spacedText(ctx, t.issue, 6); ctx.restore();
+  // rarity chip
+  const rcol={SSR:'#ffd24a',SR:'#cdb4ff',R:'#9adcff'}[card.rar]||'#ffd24a';
+  ctx.fillStyle=rcol; roundRect(ctx,W-118,26,92,38,9); ctx.fill();
+  ctx.fillStyle='#3a2a06'; ctx.font='800 22px Oxanium, sans-serif'; ctx.textAlign='center';
+  ctx.fillText(card.rar, W-72, 53);
+  // bottom block
+  ctx.textAlign='left';
+  ctx.fillStyle=t.accent; ctx.font='800 18px Oxanium, "Noto Sans SC", sans-serif';
+  spacedTextLeft(ctx, t.kicker.toUpperCase(), 48, H-238, 3);
+  ctx.fillStyle='#fff'; ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=16;
+  const titleFF=/serif/i.test(t.ff)?mastFF:'Noto Serif SC';
+  ctx.font=`900 64px "${titleFF}", "Noto Serif SC", serif`;
+  ctx.fillText(card.name, 48, H-176); ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,.9)'; ctx.font='500 22px "Noto Sans SC", sans-serif';
+  wrapText(ctx, card.intro, 48, H-138, W-180, 30);
+  // category pill
+  ctx.fillStyle=t.accent; const catW=ctx.measureText(card.cat).width+28;
+  roundRect(ctx,48,H-94,Math.max(catW,72),32,16); ctx.fill();
+  ctx.fillStyle='#06061c'; ctx.font='700 18px "Noto Sans SC", sans-serif'; ctx.textAlign='center';
+  ctx.fillText(card.cat, 48+Math.max(catW,72)/2, H-72);
+  // QR (bottom-right)
+  const qs=120, qx=W-qs-30, qy=H-qs-28;
+  drawQR(ctx, SHARE_URL, qx, qy, qs);
+  ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font='400 13px "Noto Sans SC", sans-serif'; ctx.textAlign='center';
+  ctx.fillText('扫码玩', qx+qs/2, qy+qs+18);
+  // BA logo (bottom-left, beside category)
+  const ba=await loadImg('ba-logo.png');
+  if(ba){ const bw=64, bh=bw*ba.height/ba.width; ctx.drawImage(ba, W-qs-30-bw-16, qy+(qs-bh)/2, bw, bh); }
+  return cv;
+}
+function spacedText(ctx,str,gap){ // centered, letter-spaced
+  const chars=[...str]; let total=0; for(const c of chars) total+=ctx.measureText(c).width+gap;
+  let x=-total/2; for(const c of chars){ const w=ctx.measureText(c).width; ctx.fillText(c,x+w/2,0); x+=w+gap; }
+}
+function spacedTextLeft(ctx,str,sx,sy,gap){ const chars=[...str]; let x=sx; const pa=ctx.textAlign; ctx.textAlign='left';
+  for(const c of chars){ ctx.fillText(c,x,sy); x+=ctx.measureText(c).width+gap; } ctx.textAlign=pa; }
+
+// ── DEX ─────────────────────────────────────────────────────────────
+function refreshDexHome(){
+  const dex=getDex();
+  document.getElementById('dex-count').textContent=`${dex.length} / ${CARDS.length}`;
+  const items=CARDS.map(c=>dex.includes(c.id)
+    ?`<div class="dex-thumb owned"><img src="${ASSET(c.id)}" alt="${c.name}"></div>`
+    :`<div class="dex-thumb">?</div>`).join('');
+  document.getElementById('dex-grid').innerHTML=`<div class="dex-carousel"><div class="dex-track">${items}${items}</div></div>`;
+}
+function openDex(){
+  const dex=getDex();
+  document.getElementById('dex-modal-sub').textContent=`已解锁 ${dex.length} / ${CARDS.length}　·　点击放大查看`;
+  document.getElementById('dexfull').innerHTML=CARDS.map(c=>{
+    const owned=dex.includes(c.id);
+    return `<div class="dexf-cell ${owned?'':'locked'}" ${owned?`onclick="zoomCard('${c.id}')"`:''}>
+      <span class="drar r-${c.rar}">${c.rar}</span>
+      <img class="dimg" src="${ASSET(c.id)}" alt="${c.name}" onerror="this.style.visibility='hidden'">
+      <div class="dnm">${owned?c.name:'？？？'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('dex-overlay').classList.add('active');
+}
+function closeDex(){ document.getElementById('dex-overlay').classList.remove('active'); }
+
+// ── SHARE LONG-IMAGE ────────────────────────────────────────────────
+function loadImg(src){ return new Promise(res=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function wrapText(ctx,text,x,y,maxW,lh){ let line='',yy=y; for(const ch of text){ if(ctx.measureText(line+ch).width>maxW){ ctx.fillText(line,x,yy); line=ch; yy+=lh; } else line+=ch; } if(line) ctx.fillText(line,x,yy); return yy; }
+
+async function buildShareCanvas(){
+  const W=720, H=1280, cv=document.getElementById('share-canvas');
+  cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  // bg gradient
+  const g=ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#06061c'); g.addColorStop(.5,'#141654'); g.addColorStop(1,'#0c0d38');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // stars
+  ctx.fillStyle='rgba(255,255,255,.7)';
+  for(let i=0;i<70;i++){ ctx.globalAlpha=Math.random()*.7+.3; ctx.beginPath(); ctx.arc(Math.random()*W,Math.random()*H,Math.random()*1.6,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // header
+  ctx.textAlign='center';
+  ctx.fillStyle='#3fe7ff'; ctx.font='700 24px Oxanium, sans-serif';
+  ctx.fillText('GUANGMING TCG · 全息地标比拼', W/2, 64);
+  const tg=ctx.createLinearGradient(W/2-200,0,W/2+200,0); tg.addColorStop(0,'#fff'); tg.addColorStop(.5,'#3fe7ff'); tg.addColorStop(1,'#ff4fd8');
+  ctx.fillStyle=tg; ctx.font='800 56px Oxanium, "Noto Sans SC", sans-serif';
+  ctx.fillText('光明地标比拼卡', W/2, 128);
+  // avatar
+  const av=curAvatar();
+  const ava=await loadImg(av.src);
+  const ax=W/2, ay=210, ar=58;
+  ctx.save(); ctx.beginPath(); ctx.arc(ax,ay,ar,0,7); ctx.closePath(); ctx.clip();
+  if(ava){ const s=ar*1.16; ctx.drawImage(ava,ax-s,ay-s,s*2,s*2); }
+  else { ctx.fillStyle='#8b6bff'; ctx.fillRect(ax-ar,ay-ar,ar*2,ar*2); ctx.fillStyle='#fff'; ctx.font='52px sans-serif'; ctx.fillText(av.emoji,ax,ay+18); }
+  ctx.restore();
+  ctx.strokeStyle='#3fe7ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(ax,ay,ar,0,7); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='800 34px Oxanium, "Noto Sans SC", sans-serif';
+  ctx.fillText(getName(), W/2, 312);
+  ctx.fillStyle='#ffd24a'; ctx.font='700 24px Oxanium, "Noto Sans SC", sans-serif';
+  ctx.fillText('图鉴全集齐 · 光明探索大使', W/2, 348);
+  // 3 random landmark cards
+  const dex=getDex(); const pick=shuffle(dex.slice()).slice(0,3);
+  const imgs=await Promise.all(pick.map(id=>loadImg(ASSET(id))));
+  const cw=210, ch=118, gap=18, totalW=cw*3+gap*2, sx=(W-totalW)/2, sy=378;
+  for(let i=0;i<3;i++){
+    const x=sx+i*(cw+gap);
+    ctx.save(); roundRect(ctx,x,sy,cw,ch,12); ctx.clip();
+    if(imgs[i]) ctx.drawImage(imgs[i],x,sy,cw,ch); else { ctx.fillStyle='#1f1f6e'; ctx.fillRect(x,sy,cw,ch); }
+    ctx.restore();
+    ctx.strokeStyle='rgba(160,170,255,.4)'; ctx.lineWidth=2; roundRect(ctx,x,sy,cw,ch,12); ctx.stroke();
+    const c=CARDS[idById(pick[i])];
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font='700 18px "Noto Sans SC", sans-serif';
+    ctx.fillText(c?c.name.slice(0,7):'', x+cw/2, sy+ch+26);
+  }
+  // story box
+  const boxY=540, boxX=50, boxW=W-100, boxH=440;
+  ctx.fillStyle='rgba(10,11,46,.6)'; roundRect(ctx,boxX,boxY,boxW,boxH,18); ctx.fill();
+  ctx.strokeStyle='rgba(160,170,255,.3)'; ctx.lineWidth=1.5; roundRect(ctx,boxX,boxY,boxW,boxH,18); ctx.stroke();
+  ctx.textAlign='left'; ctx.fillStyle='#ffd24a'; ctx.font='800 26px Oxanium, "Noto Sans SC", sans-serif';
+  ctx.fillText('📜 光明地标打卡比拼录', boxX+28, boxY+44);
+  ctx.fillStyle='#cdd2ff'; ctx.font='400 22px "Noto Sans SC", sans-serif';
+  wrapText(ctx, G.storyText||'探索光明，遇见未来。', boxX+28, boxY+86, boxW-56, 36);
+  // QR
+  const qrSize=180, qx=(W-qrSize)/2, qy=1030;
+  drawQR(ctx, SHARE_URL, qx, qy, qrSize);
+  ctx.textAlign='center'; ctx.fillStyle='#a9aede'; ctx.font='500 22px "Noto Sans SC", sans-serif';
+  ctx.fillText('扫码一起来玩光明地标比拼卡', W/2, qy+qrSize+40);
+  ctx.fillStyle='#6f74b0'; ctx.font='400 18px "Noto Sans SC", sans-serif';
+  ctx.fillText('云游光明 · '+CARDS.length+' 张地标 · 纯网页无需下载', W/2, qy+qrSize+72);
+  return cv;
+}
+function drawQR(ctx,text,x,y,size){
+  // white quiet-zone background
+  ctx.fillStyle='#fff'; roundRect(ctx,x-10,y-10,size+20,size+20,10); ctx.fill();
+  try{
+    const qr=qrcode(0,'M'); qr.addData(text); qr.make();
+    const n=qr.getModuleCount(), cell=size/n;
+    ctx.fillStyle='#0a0b2e';
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(qr.isDark(r,c)) ctx.fillRect(x+c*cell, y+r*cell, cell+.5, cell+.5);
+  }catch(e){ ctx.fillStyle='#0a0b2e'; ctx.font='14px sans-serif'; ctx.textAlign='center'; ctx.fillText('QR',x+size/2,y+size/2); }
+}
+async function openShare(){
+  G.storyText=storyCanvas();
+  document.getElementById('share-overlay').classList.add('active');
+  await buildShareCanvas();
+  // copy rendered canvas into an <img> so mobile long-press → 保存到相册 works
+  try{ document.getElementById('share-img').src=document.getElementById('share-canvas').toDataURL('image/png'); }catch(e){}
+}
+function closeShare(){ document.getElementById('share-overlay').classList.remove('active'); }
+function downloadShare(){
+  const cv=document.getElementById('share-canvas');
+  try{ const a=document.createElement('a'); a.download='光明地标比拼卡.png'; a.href=cv.toDataURL('image/png'); a.click(); toast('已下载到「文件/下载」目录'); }
+  catch(e){ toast('请长按上方图片保存到相册'); }
+}
+
+// ── UTIL ────────────────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(id==='home') refreshDexHome();
+}
+function toast(msg){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),250);},1700);
+}
+function confettiBurst(){
+  const colors=['#3fe7ff','#ff4fd8','#8b6bff','#ffd24a','#5dffa8'];
+  for(let i=0;i<20;i++){
+    const c=document.createElement('div');
+    c.style.cssText=`position:fixed;top:40%;left:50%;width:8px;height:12px;z-index:380;border-radius:2px;pointer-events:none;background:${colors[i%5]}`;
+    document.body.appendChild(c);
+    const ang=Math.random()*Math.PI*2, dist=80+Math.random()*160;
+    c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist+120}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.2,.6,.4,1)'});
+    setTimeout(()=>c.remove(),1700);
+  }
+}
+
+// AI persona
+G_AINAMES=['光明 AI · 晓光','光明 AI · 启明','光明 AI · 灵犀'];
+function pickAi(){ return G_AINAMES[Math.floor(Math.random()*G_AINAMES.length)]; }
+
+// ── 多人游戏模式（GMP 接入，轮流积分赛）────────────────────────────
+let CM_ON=false, CM_done=null, CM_card=null;
+function startCardsMP(){
+  GMP.setup({
+    title:'光明地标比拼卡', accent:'#8b6bff', hudBg:'rgba(10,11,46,.92)', rounds:6,
+    skin:'cards', setupSub:'轮流出牌拼属性，比谁的地标牌组最强', countLabel:'出牌玩家', startLabel:'开局', shareEmoji:'🃏',
+    shareHero:'assets/cards/science-city.webp',
+    shareTagline:'比一比谁的光明地标牌最强',
+    shareHighlight:(rank)=>{ const w=rank[0]; return w?`🃏 ${w.name} 凭光明地标牌组拼到 ${w.score} 分登顶`:''; },
+    onMatchStart(){ CM_ON=true; },
+    onTurnStart(p, done){
+      CM_done=done;
+      CM_card=Math.floor(Math.random()*CARDS.length);
+      renderMpCard(p, false);
+      showScreen('mp');
+    },
+    aiTurn(p, done){
+      CM_done=done;
+      CM_card=Math.floor(Math.random()*CARDS.length);
+      renderMpCard(p, true);
+      showScreen('mp');
+      // AI 按人设选属性：激进挑最高、稳健挑中上、手气随机、卷王必最优、新手易失误
+      setTimeout(()=>{
+        const c=CARDS[CM_card];
+        const persona=GMP.players[GMP.cur]?.persona; const style=persona?.style||'steady';
+        const sorted=STATS.slice().sort((a,b)=>c[b.key]-c[a.key]);
+        let best;
+        if(style==='tryhard'){ best=sorted[0].key; }                        // 卷王：永远最优
+        else if(style==='aggressive'){ best=sorted[0].key; }                // 激进：搏最高
+        else if(style==='steady'){ best=sorted[Math.min(1,sorted.length-1)].key; } // 稳健：次高更保险
+        else if(style==='chill'){ best=sorted[Math.floor(sorted.length/2)].key; }  // 佛系：随手中间值
+        else if(style==='lucky'){ best=sorted[Math.floor(Math.random()*sorted.length)].key; } // 手气党/欧皇：全凭运气
+        else { best=Math.random()<0.5?sorted[0].key:STATS[Math.floor(Math.random()*STATS.length)].key; } // 新手：易失误
+        cmPickStat(best, true);
+      }, 1100);
+    },
+    onMatchEnd(){ CM_ON=false; },
+    onExit(){ CM_ON=false; showScreen('home'); refreshDexHome(); }
+  });
+}
+function renderMpCard(p, isAI){
+  document.getElementById('mp-turn-name').textContent = p.name + (isAI?'(AI)':'');
+  document.getElementById('mp-hint').textContent = isAI? `${p.name} 正在选牌…` : `${p.name}，点击一项属性，数值即为本回合得分`;
+  const c=CARDS[CM_card];
+  const stats=STATS.map(s=>`
+    <div class="statline ${s.cls} ${isAI?'':'pick'}" ${isAI?'':`onclick="cmPickStat('${s.key}',false)"`} data-k="${s.key}">
+      <span class="si">${s.icon}</span><span class="sl">${s.label}</span>
+      <span class="statbar"><i style="width:${c[s.key]}%"></i></span>
+      <span class="sv">${c[s.key]}</span>
+    </div>`).join('');
+  document.getElementById('mp-slot').innerHTML=`<div class="gcard flipping" style="height:100%">
+    <div class="art" onclick="zoomCard('${c.id}')">
+      <img src="${ASSET(c.id)}" alt="${c.name}" onerror="this.style.display='none'">
+      <span class="rarity r-${c.rar}">${c.rar}</span>
+      <span class="cat">${c.cat}</span>
+      <span class="nm">${c.name}</span>
+    </div>
+    <div class="body">${stats}</div>
+  </div>`;
+}
+function cmPickStat(key, isAI){
+  if(CM_done===null) return;
+  const c=CARDS[CM_card];
+  const pts=c[key];
+  // 解锁图鉴
+  addDex(c.id);
+  document.querySelectorAll('#mp-slot .statline').forEach(el=>{ el.classList.add('disabled'); if(el.dataset.k===key) el.classList.add('win'); });
+  document.getElementById('mp-hint').innerHTML=`✨ ${STATS.find(s=>s.key===key).label} <b>${pts}</b> 分入账！`;
+  if(isAI){
+    setTimeout(()=>{ const d=CM_done; CM_done=null; if(d) d(pts); }, 800);
+  } else {
+    // 真人出牌后停顿，揭示本回合地标人物立绘，玩家收下再轮到下一位（与拼图/小厨一致的回合停顿）
+    setTimeout(()=>showReveal(c, ()=>{ const d=CM_done; CM_done=null; if(d) d(pts); }), 650);
+  }
+}
+
+// init
+refreshIdentity();
+renderRoster();
+refreshDexHome();
+// ── 0G AI FORGE (GuangmingQuest) ────────────────────────────────────
+let LAST_FORGE=null;
+function openForge(){ document.getElementById('forge-overlay').classList.add('active'); }
+function closeForge(){ document.getElementById('forge-overlay').classList.remove('active'); }
+async function runForge(){
+  const theme=document.getElementById('forge-theme').value.trim();
+  const st=document.getElementById('forge-status'), btn=document.getElementById('forge-btn');
+  if(!theme){ st.textContent='请先输入一个主题'; return; }
+  btn.disabled=true; st.textContent='⏳ 0G 可验证推理锻造中（verify_tee=true）…';
+  document.getElementById('forge-result').innerHTML=''; document.getElementById('forge-proof').style.display='none';
+  try{
+    const r=await fetch('api/forge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({theme})});
+    if(!r.ok) throw new Error((await r.json()).error||r.status);
+    const data=await r.json();
+    LAST_FORGE=data;
+    // inject into live deck — new cards playable immediately
+    data.cards.forEach(c=>{ if(!CARDS.some(x=>x.id===c.id)) CARDS.push(c); });
+    st.textContent='✅ 锻造完成！新卡已加入牌库，开始比拼即可抽到。';
+    document.getElementById('forge-result').innerHTML=data.cards.map(c=>`
+      <div style="display:flex;gap:10px;align-items:center;background:rgba(20,24,60,.7);border:1px solid rgba(120,140,255,.25);border-radius:12px;padding:10px 12px;margin-bottom:8px">
+        <span style="font-size:22px">🃏</span>
+        <div style="flex:1;text-align:left">
+          <b>${c.name}</b> <span style="font-size:11px;color:#ffd76b">${c.rar}</span> <span style="font-size:11px;color:#8fa0d0">${c.cat}</span><br>
+          <span style="font-size:12px;color:#aab6e8">⚡${c.keji} 🔥${c.renqi} 🌿${c.shengtai} 🏛️${c.diyun} · ${c.intro}</span>
+        </div>
+      </div>`).join('');
+    const pf=document.getElementById('forge-proof');
+    pf.style.display='block';
+    pf.innerHTML=`<b style="color:#5dffa8">◉ 0G 可验证推理存证</b><br>model: ${data.model}<br>proofRef (ZG-Res-Key): ${data.proofRef||'—'}<br>tee_verified: ${data.teeVerified}<br>endpoint: router-api.0g.ai/v1/chat/completions · verify_tee:true`;
+  }catch(e){ st.textContent='❌ 锻造失败：'+e.message+'（可重试）'; }
+  finally{ btn.disabled=false; }
+}
+</script>
+</body>
+</html>
